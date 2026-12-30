@@ -832,31 +832,165 @@
       width: 100%;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
+    }
+
+    #haasCanvasWrap {
+      aspect-ratio: 16 / 9;
+      height: auto;
+      max-height: 480px;
+      min-height: 210px;
+      background: #EAE6DC;
+    }
+
+    .haas-fused-box {
+      position: relative;
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.62);
+      overflow: hidden;
+    }
+
+    .haas-timeline-wrap {
+      position: relative;
+      width: 100%;
+      height: 108px;
+      cursor: ew-resize;
+      touch-action: none;
+      border-bottom: 1px solid rgba(213, 207, 196, 0.78);
+    }
+
+    .haas-reveal-block {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .haas-reveal-block.is-readonly,
+    .haas-readonly {
+      pointer-events: none;
+      opacity: 0.94;
+    }
+
+    #view-haas button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .haas-timeline-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
     }
 
     .haas-zones {
+      position: relative;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 6px;
+      gap: 0;
+      width: 100%;
     }
 
     .haas-zone {
       text-align: center;
-      padding: 5px 6px;
-      border-radius: 8px;
-      font-size: 0.72rem;
+      padding: 8px 4px;
+      font-size: clamp(0.65rem, 1.8vw, 0.74rem);
       color: var(--text-muted);
-      background: rgba(42, 47, 53, 0.045);
-      border: 1px solid transparent;
-      transition: all 0.2s ease;
+      background: rgba(42, 47, 53, 0.025);
+      border: none;
+      border-right: 1px solid rgba(213, 207, 196, 0.62);
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      line-height: 1.2;
+    }
+
+    .haas-zone:last-child {
+      border-right: none;
+    }
+
+    .haas-zone:hover {
+      background: rgba(70, 117, 118, 0.07);
+      color: var(--text-primary);
+    }
+
+    .haas-zone-range {
+      font-weight: 600;
+      font-size: clamp(0.64rem, 1.75vw, 0.72rem);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .haas-zone-title {
+      font-size: clamp(0.63rem, 1.7vw, 0.72rem);
     }
 
     .haas-zone.active-zone {
       background: var(--haas-soft);
-      border-color: rgba(70, 117, 118, 0.35);
       color: var(--haas);
       font-weight: 600;
+    }
+
+    .haas-zone.active-zone[data-z="echo"] {
+      background: rgba(176, 114, 94, 0.14);
+      color: var(--tritone);
+    }
+
+    /* Cursore semitrasparente fisso su Δt che attraversa grafico e contenitori */
+    .haas-cursor-delay {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 57.14%;
+      width: 14px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 3;
+      background: linear-gradient(90deg, rgba(176, 114, 94, 0) 0%, rgba(176, 114, 94, 0.18) 50%, rgba(176, 114, 94, 0) 100%);
+      transition: left 0.04s linear;
+    }
+
+    .haas-cursor-delay::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      transform: translateX(-50%);
+      background: rgba(176, 114, 94, 0.56);
+    }
+
+    /* Cursore luminoso animato in trasparenza che attraversa grafico e contenitori ad ogni impulso */
+    .haas-cursor-sweep {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0%;
+      width: 26px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0;
+      background: linear-gradient(90deg, rgba(70, 117, 118, 0) 0%, rgba(70, 117, 118, 0.28) 50%, rgba(70, 117, 118, 0) 100%);
+    }
+
+    .haas-cursor-sweep::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      transform: translateX(-50%);
+      background: rgba(42, 47, 53, 0.45);
     }
 
     .toast {
@@ -1778,11 +1912,10 @@
         <div class="stage-panel">
           <div class="stage-header">
             <div class="segmented" id="haViewTabs">
-              <button type="button" data-view="combined" class="active">Vista combinata</button>
-              <button type="button" data-view="room">Stanza stereo</button>
-              <button type="button" data-view="timeline">Linea temporale</button>
+              <button type="button" data-view="room" class="active">Stanza stereo</button>
+              <button type="button" data-view="combined">Stanza stereo con controlli</button>
             </div>
-            <div class="stage-hint tabular" id="haStatusBadge">Δt = 15.0 ms (≈ 5.1 m) • Fusione di Haas</div>
+            <div class="stage-hint tabular" id="haStatusBadge">Premi «Impulso» per ascoltare un suono casuale</div>
           </div>
           <div class="canvas-wrap tall" id="haasCanvasWrap">
             <canvas id="haasCanvas"></canvas>
@@ -1796,6 +1929,11 @@
               <span class="dot"></span><span>Ripeti</span>
             </button>
 
+            <button type="button" class="toggle-btn hero-toggle" id="haBtnSolution" aria-pressed="false" style="display: none;" disabled>
+              <span class="dot"></span>
+              <span id="haSolutionLabel">Soluzione</span>
+            </button>
+
             <div class="control-group">
               <span class="control-label">Suono:</span>
               <div class="segmented" id="haSourceGroup">
@@ -1805,55 +1943,63 @@
               </div>
             </div>
 
-            <div class="control-group">
+            <div class="control-group" id="haLeadGroupWrap">
               <span class="control-label">Prima cassa:</span>
               <div class="segmented" id="haLeadGroup">
                 <button type="button" data-lead="L" class="active">Sinistra (L)</button>
                 <button type="button" data-lead="R">Destra (R)</button>
               </div>
             </div>
-          </div>
 
-          <div class="haas-slider-block">
-            <div class="controls-row">
-              <div class="control-group" style="flex: 1; min-width: 240px;">
-                <span class="control-label">Ritardo Δt: <strong id="haDelayVal" class="tabular">15.0 ms</strong> <span id="haMetersVal" class="tabular" style="color: var(--text-muted);">(≈ 5.1 m in aria)</span></span>
-                <input type="range" id="haDelaySlider" min="0" max="70" step="0.5" value="15" style="flex: 1;" />
-                <button type="button" class="btn-ghost" id="haBtnZero" style="padding: 5px 11px; font-size: 0.76rem;">0 ms</button>
-              </div>
-            </div>
-            <div class="haas-zones" id="haZonesBar">
-              <div class="haas-zone" data-z="center">0–1 ms • Centro</div>
-              <div class="haas-zone" data-z="shift">1–5 ms • Spostamento</div>
-              <div class="haas-zone active-zone" data-z="haas">5–40 ms • Fusione Haas</div>
-              <div class="haas-zone" data-z="echo">&gt; 40 ms • Eco distinto</div>
-            </div>
-          </div>
-
-          <div class="controls-row">
-            <div class="slider-wrap" style="max-width: 280px;">
-              <span class="control-label">Livello 2ª cassa: <strong id="haSecondDbVal" class="tabular">0 dB</strong></span>
-              <input type="range" id="haSecondDb" min="-12" max="10" step="1" value="0" />
-            </div>
-            <div class="slider-wrap">
+            <div class="slider-wrap" style="max-width: 175px;">
               <span class="control-label">Volume</span>
               <input type="range" id="haVolume" min="0" max="1" step="0.01" value="0.72" />
             </div>
           </div>
-        </div>
 
-        <div class="guide-panel">
-          <div class="guide-top">
-            <span class="guide-label">Percorso guidato in 3 passi</span>
-            <div class="guide-pills" id="haGuidePills">
-              <button type="button" class="guide-pill active" data-step="1">1. Suono al centro (0 ms)</button>
-              <button type="button" class="guide-pill" data-step="2">2. Zona di Haas (15 ms)</button>
-              <button type="button" class="guide-pill" data-step="3">3. Eco separato (55 ms)</button>
+          <div class="haas-reveal-block" id="haRevealBlock">
+            <div class="haas-slider-block">
+              <div class="controls-row">
+                <span class="control-label">Ritardo Δt: <strong id="haDelayVal" class="tabular">15.0 ms</strong> <span id="haMetersVal" class="tabular" style="color: var(--text-muted);">(≈ 5.1 m in aria)</span></span>
+                <button type="button" class="btn-ghost" id="haBtnZero" style="padding: 5px 11px; font-size: 0.76rem;">0 ms</button>
+              </div>
+
+              <input type="range" id="haDelaySlider" min="0" max="1000" step="1" value="571" style="width: 100%;" aria-label="Ritardo Δt" />
+
+              <div class="haas-fused-box" id="haFusedBox">
+                <div class="haas-timeline-wrap" id="haTimelineWrap" title="Trascina o clicca per regolare il ritardo Δt">
+                  <canvas id="haasTimelineCanvas"></canvas>
+                </div>
+                <div class="haas-zones" id="haZonesBar">
+                  <button type="button" class="haas-zone" data-z="center" data-preset="0.5">
+                    <span class="haas-zone-range">0–1 ms</span>
+                    <span class="haas-zone-title">Centro</span>
+                  </button>
+                  <button type="button" class="haas-zone" data-z="shift" data-preset="3">
+                    <span class="haas-zone-range">1–5 ms</span>
+                    <span class="haas-zone-title">Spostamento</span>
+                  </button>
+                  <button type="button" class="haas-zone active-zone" data-z="haas" data-preset="15">
+                    <span class="haas-zone-range">5–40 ms</span>
+                    <span class="haas-zone-title">Fusione Haas</span>
+                  </button>
+                  <button type="button" class="haas-zone" data-z="echo" data-preset="55">
+                    <span class="haas-zone-range">&gt; 40 ms</span>
+                    <span class="haas-zone-title">Eco distinto</span>
+                  </button>
+                </div>
+                <div class="haas-cursor-delay" id="haDelayCursor" aria-hidden="true"></div>
+                <div class="haas-cursor-sweep" id="haSweepCursor" aria-hidden="true"></div>
+              </div>
+            </div>
+
+            <div class="controls-row">
+              <div class="slider-wrap" style="max-width: 280px;">
+                <span class="control-label">Livello 2ª cassa: <strong id="haSecondDbVal" class="tabular">0 dB</strong></span>
+                <input type="range" id="haSecondDb" min="-12" max="10" step="1" value="0" />
+              </div>
             </div>
           </div>
-          <p class="guide-caption" id="haGuideCaption">
-            A 15 ms i due suoni si fondono in uno solo che sembra provenire interamente dalla prima cassa (anche alzando il volume della seconda!).
-          </p>
         </div>
 
         <div class="info-card">
@@ -5786,443 +5932,695 @@
     /* ==========================================================================
        8. MODULO 7 (ID 9): EFFETTO HAAS (EFFETTO DI PRECEDENZA)
        ========================================================================== */
-    const HA_GUIDE = {
-      1: 'Con 0 ms di ritardo il suono arriva identico a sinistra e a destra: il cervello lo localizza esattamente al centro davanti a te.',
-      2: 'A 15 ms i due suoni si fondono in uno solo che sembra provenire interamente dalla prima cassa (anche alzando il volume della seconda fino a +8 dB!).',
-      3: 'A 55 ms superi la soglia di fusione di Haas (~40 ms): il cervello smette di fonderli e senti chiaramente due colpi separati (sorgente + eco).'
-    };
-
     const haState = {
-      view: 'combined', // 'combined' | 'room' | 'timeline'
+      view: 'room',     // 'room' (Stanza stereo) | 'combined' (Stanza stereo con controlli)
       source: 'wood',   // 'wood' | 'pluck' | 'kick'
       lead: 'L',        // 'L' | 'R'
-      delayMs: 15,
+      delayMs: 15.0,
       secondDb: 0,
       volume: 0.72,
       auto: false,
       autoTimer: null,
-      lastPulsePerf: -10000
+      solutionVisible: false,
+      hasRandomTrial: false,
+      lastTriggerPerf: -9999,
+      lastLeadTriggerPerf: -9999,
+      lastLagTriggerPerf: -9999,
+      lastLagDelayMs: 15.0,
+      lastTriggerLead: 'L',
+      draggingTimeline: false
     };
 
-    let haNoiseBuf = null;
-    let haCanvasInfo = { w: 600, h: 320, ctx: document.getElementById('haasCanvas').getContext('2d') };
+    let haCanvasInfo = { w: 640, h: 360, ctx: document.getElementById('haasCanvas').getContext('2d') };
+    let haTimelineInfo = { w: 600, h: 108, ctx: document.getElementById('haasTimelineCanvas').getContext('2d') };
+    let haNoiseBuffer = null;
 
-    function haEnsureNoise(ctx) {
-      if (haNoiseBuf) return haNoiseBuf;
-      const len = Math.floor(ctx.sampleRate * 0.04);
-      haNoiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
-      const d = haNoiseBuf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.2));
-      return haNoiseBuf;
+    // Caricamento immagine fotografica della stanza stereo 16:9 con fallback
+    const HA_IMG_URLS = [
+      'https://agorob.github.io/illusioni_sonore/Spazio_Stereo.jpeg',
+      'https://agorob.github.io/illusioni_sonore/Stereo_Space.jpeg'
+    ];
+    const haRoomImg = new Image();
+    haRoomImg.crossOrigin = 'anonymous';
+    let haRoomImgReady = false;
+    let haRoomImgFallbackIdx = 0;
+
+    haRoomImg.onload = () => { haRoomImgReady = true; };
+    haRoomImg.onerror = () => {
+      haRoomImgFallbackIdx++;
+      if (haRoomImgFallbackIdx < HA_IMG_URLS.length) {
+        haRoomImg.src = HA_IMG_URLS[haRoomImgFallbackIdx];
+      } else {
+        haRoomImgReady = false;
+      }
+    };
+    haRoomImg.src = HA_IMG_URLS[0];
+
+    /** Mappa lineare a tratti tra ritardo Δt (0..80 ms) e posizione [0..1] allineata ai 4 contenitori */
+    function haDelayToNorm(ms) {
+      const d = Math.max(0, Math.min(80, ms));
+      if (d <= 1) return (d / 1) * 0.25;
+      if (d <= 5) return 0.25 + ((d - 1) / 4) * 0.25;
+      if (d <= 40) return 0.50 + ((d - 5) / 35) * 0.25;
+      return 0.75 + ((d - 40) / 40) * 0.25;
     }
 
-    function haZoneInfo(ms) {
-      if (ms <= 1.0) return { key: 'center', label: 'Immagine al centro' };
-      if (ms <= 5.0) return { key: 'shift', label: 'Spostamento (ITD)' };
-      if (ms <= 40.0) return { key: 'haas', label: 'Fusione di Haas' };
-      return { key: 'echo', label: 'Eco distinto' };
+    function haNormToDelay(norm) {
+      const n = Math.max(0, Math.min(1, norm));
+      let ms;
+      if (n <= 0.25) ms = (n / 0.25) * 1;
+      else if (n <= 0.50) ms = 1 + ((n - 0.25) / 0.25) * 4;
+      else if (n <= 0.75) ms = 5 + ((n - 0.50) / 0.25) * 35;
+      else ms = 40 + ((n - 0.75) / 0.25) * 40;
+      return Math.round(ms * 10) / 10;
     }
 
-    /** Sintetizza un impulso secco instradato su due rami stereo L/R con ritardo e guadagno indipendenti */
-    function haTriggerPulse() {
+    function haGetZone(ms) {
+      if (ms < 1) return 'center';
+      if (ms < 5) return 'shift';
+      if (ms <= 40) return 'haas';
+      return 'echo';
+    }
+
+    /** Calcola la posizione percepita in [-1 (L), +1 (R)] tenendo conto del ritardo Δt e del livello 2ª cassa */
+    function haPerceivedPan(ms, lead, secondDb) {
+      const leadSign = lead === 'L' ? -1 : 1;
+      let shiftMag = 0;
+      if (ms < 1) {
+        shiftMag = (ms / 1) * 0.25;
+      } else if (ms < 5) {
+        shiftMag = 0.25 + ((ms - 1) / 4) * 0.60;
+      } else if (ms <= 40) {
+        shiftMag = 0.85 + Math.min(1, (ms - 5) / 20) * 0.12;
+      } else {
+        shiftMag = 0.96;
+      }
+      // L'aumento di livello della 2ª cassa fino a +10 dB controbilancia parzialmente la precedenza (Haas trading)
+      const dbBias = (secondDb / 14) * 0.55;
+      const pan = leadSign * shiftMag - leadSign * dbBias;
+      return Math.max(-0.98, Math.min(0.98, pan));
+    }
+
+    function haEnsureNoiseBuffer() {
+      const ctx = getAudioContext();
+      if (haNoiseBuffer && haNoiseBuffer.sampleRate === ctx.sampleRate) return haNoiseBuffer;
+      const len = Math.floor(ctx.sampleRate * 0.05);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.22));
+      }
+      haNoiseBuffer = buf;
+      return buf;
+    }
+
+    /** Estrae una configurazione casuale bilanciata tra le 4 zone temporali per la modalità cieca */
+    function haPickRandomTrial() {
+      const zones = [
+        [0, 0.8],
+        [1.5, 4.5],
+        [8, 34],
+        [46, 74]
+      ];
+      const z = zones[Math.floor(Math.random() * zones.length)];
+      const rawMs = z[0] + Math.random() * (z[1] - z[0]);
+      haState.delayMs = Math.round(rawMs * 10) / 10;
+      haState.lead = Math.random() < 0.5 ? 'L' : 'R';
+      haState.secondDb = 0;
+      haState.hasRandomTrial = true;
+    }
+
+    /** Riproduce un singolo impulso stereo con ritardo esatto al campione tra L e R */
+    function haTriggerImpulse() {
       const ctx = getAudioContext();
       const t0 = ctx.currentTime + 0.015;
-      haState.lastPulsePerf = performance.now();
+      const delaySec = haState.delayMs / 1000;
+      const secGainVal = Math.pow(10, haState.secondDb / 20);
 
       const srcBus = ctx.createGain();
-      const dL = ctx.createDelay(0.2);
-      const dR = ctx.createDelay(0.2);
+      srcBus.gain.setValueAtTime(haState.volume * 0.78, t0);
+
+      const dL = ctx.createDelay(0.15);
+      const dR = ctx.createDelay(0.15);
       const gL = ctx.createGain();
       const gR = ctx.createGain();
-      const merger = ctx.createChannelMerger(2);
-      const master = ctx.createGain();
-
-      const secondLin = Math.pow(10, haState.secondDb / 20);
-      // Normalizzazione morbida quando la 2ª cassa supera 0 dB per evitare clipping digitale
-      const norm = 1 / Math.max(1, secondLin * 0.72);
-      const lagSec = haState.delayMs / 1000;
 
       if (haState.lead === 'L') {
         dL.delayTime.setValueAtTime(0, t0);
-        dR.delayTime.setValueAtTime(lagSec, t0);
-        gL.gain.setValueAtTime(norm, t0);
-        gR.gain.setValueAtTime(secondLin * norm, t0);
+        dR.delayTime.setValueAtTime(delaySec, t0);
+        gL.gain.setValueAtTime(1.0, t0);
+        gR.gain.setValueAtTime(secGainVal, t0);
       } else {
-        dL.delayTime.setValueAtTime(lagSec, t0);
+        dL.delayTime.setValueAtTime(delaySec, t0);
         dR.delayTime.setValueAtTime(0, t0);
-        gL.gain.setValueAtTime(secondLin * norm, t0);
-        gR.gain.setValueAtTime(norm, t0);
+        gL.gain.setValueAtTime(secGainVal, t0);
+        gR.gain.setValueAtTime(1.0, t0);
       }
 
-      master.gain.setValueAtTime(haState.volume * 0.65, t0);
+      const merger = ctx.createChannelMerger(2);
       srcBus.connect(dL); dL.connect(gL); gL.connect(merger, 0, 0);
       srcBus.connect(dR); dR.connect(gR); gR.connect(merger, 0, 1);
-      merger.connect(master);
-      master.connect(ctx.destination);
+      merger.connect(ctx.destination);
 
+      let dur = 0.09;
       if (haState.source === 'wood') {
-        // Legnetto (transiente brevissimo: ideale per localizzazione Haas)
-        const o = ctx.createOscillator(), og = ctx.createGain();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(980, t0);
-        o.frequency.exponentialRampToValueAtTime(420, t0 + 0.028);
-        og.gain.setValueAtTime(0.0001, t0);
-        og.gain.linearRampToValueAtTime(0.9, t0 + 0.002);
-        og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.042);
-        o.connect(og); og.connect(srcBus);
-        o.start(t0); o.stop(t0 + 0.055);
+        // Legnetto / claves secco e nitido (ideale per percepire l'effetto di precedenza)
+        const o1 = ctx.createOscillator(), g1 = ctx.createGain();
+        o1.type = 'triangle';
+        o1.frequency.setValueAtTime(1180, t0);
+        o1.frequency.exponentialRampToValueAtTime(520, t0 + 0.028);
+        g1.gain.setValueAtTime(0.0001, t0);
+        g1.gain.linearRampToValueAtTime(0.85, t0 + 0.0018);
+        g1.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.042);
+        o1.connect(g1); g1.connect(srcBus);
+        o1.start(t0); o1.stop(t0 + 0.05);
 
         const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
-        n.buffer = haEnsureNoise(ctx);
-        bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 2.0;
-        ng.gain.setValueAtTime(0.55, t0);
+        n.buffer = haEnsureNoiseBuffer();
+        bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 2.5;
+        ng.gain.setValueAtTime(0.45, t0);
         ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.018);
         n.connect(bp); bp.connect(ng); ng.connect(srcBus);
         n.start(t0); n.stop(t0 + 0.025);
+        dur = 0.06;
       } else if (haState.source === 'pluck') {
-        // Pizzicato acustico morbido
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(3200, t0);
-        lp.frequency.exponentialRampToValueAtTime(480, t0 + 0.16);
-        lp.connect(srcBus);
-        [1, 2, 3].forEach((m, idx) => {
-          const o = ctx.createOscillator(), og = ctx.createGain();
-          o.type = idx === 0 ? 'triangle' : 'sine';
-          o.frequency.setValueAtTime(293.66 * m, t0);
-          og.gain.setValueAtTime(0.0001, t0);
-          og.gain.linearRampToValueAtTime(0.45 / (idx + 1), t0 + 0.003);
-          og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18 / (idx * 0.4 + 1));
-          o.connect(og); og.connect(lp);
-          o.start(t0); o.stop(t0 + 0.21);
-        });
+        // Pizzicato morbido con armoniche ricche
+        const o = ctx.createOscillator(), lpf = ctx.createBiquadFilter(), g = ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(329.63, t0);
+        lpf.type = 'lowpass';
+        lpf.frequency.setValueAtTime(2800, t0);
+        lpf.frequency.exponentialRampToValueAtTime(420, t0 + 0.16);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.65, t0 + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+        o.connect(lpf); lpf.connect(g); g.connect(srcBus);
+        o.start(t0); o.stop(t0 + 0.20);
+        dur = 0.22;
       } else {
-        // Tamburo percussivo
-        const o = ctx.createOscillator(), og = ctx.createGain();
+        // Tamburo percussivo a bassa frequenza con transiente d'attacco
+        const o = ctx.createOscillator(), g = ctx.createGain();
         o.type = 'sine';
         o.frequency.setValueAtTime(190, t0);
-        o.frequency.exponentialRampToValueAtTime(58, t0 + 0.085);
-        og.gain.setValueAtTime(0.0001, t0);
-        og.gain.linearRampToValueAtTime(0.95, t0 + 0.003);
-        og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.13);
-        o.connect(og); og.connect(srcBus);
+        o.frequency.exponentialRampToValueAtTime(62, t0 + 0.09);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.95, t0 + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.13);
+        o.connect(g); g.connect(srcBus);
         o.start(t0); o.stop(t0 + 0.15);
 
         const n = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), ng = ctx.createGain();
-        n.buffer = haEnsureNoise(ctx);
-        lp.type = 'lowpass'; lp.frequency.value = 1200;
+        n.buffer = haEnsureNoiseBuffer();
+        lp.type = 'lowpass'; lp.frequency.value = 1400;
         ng.gain.setValueAtTime(0.32, t0);
-        ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.025);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.024);
         n.connect(lp); lp.connect(ng); ng.connect(srcBus);
         n.start(t0); n.stop(t0 + 0.03);
+        dur = 0.16;
       }
 
-      // Disconnessione pulita a fine coda
+      // Disconnessione pulita dei nodi temporanei dopo la fine del suono ritardato
+      const cleanupMs = Math.round((dur + delaySec + 0.08) * 1000);
       setTimeout(() => {
-        try { srcBus.disconnect(); dL.disconnect(); dR.disconnect(); gL.disconnect(); gR.disconnect(); merger.disconnect(); master.disconnect(); } catch (e) {}
-      }, Math.round((haState.delayMs + 320)));
+        try { srcBus.disconnect(); dL.disconnect(); dR.disconnect(); gL.disconnect(); gR.disconnect(); merger.disconnect(); } catch (e) {}
+      }, cleanupMs);
+
+      const pNow = performance.now();
+      haState.lastTriggerPerf = pNow;
+      haState.lastLeadTriggerPerf = pNow;
+      haState.lastLagDelayMs = haState.delayMs;
+      haState.lastLagTriggerPerf = pNow + haState.delayMs;
+      haState.lastTriggerLead = haState.lead;
     }
 
     function haasStop() {
       haState.auto = false;
       clearInterval(haState.autoTimer);
       haState.autoTimer = null;
-      const btn = document.getElementById('haBtnAuto');
-      if (btn) { btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); }
+      const autoBtn = document.getElementById('haBtnAuto');
+      if (autoBtn) {
+        autoBtn.classList.remove('on');
+        autoBtn.setAttribute('aria-pressed', 'false');
+      }
     }
 
     function haUpdateUI() {
-      const meters = (haState.delayMs * 0.343).toFixed(1);
-      const z = haZoneInfo(haState.delayMs);
+      const isRoom = haState.view === 'room';
+      const isBlind = isRoom && !haState.solutionVisible;
+      const isReadonly = isRoom && haState.solutionVisible;
+      const zone = haGetZone(haState.delayMs);
+      const norm = haDelayToNorm(haState.delayMs);
+
+      document.querySelectorAll('#haViewTabs button').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === haState.view);
+      });
+      document.querySelectorAll('#haSourceGroup button').forEach(b => {
+        b.classList.toggle('active', b.dataset.src === haState.source);
+      });
+      document.querySelectorAll('#haLeadGroup button').forEach(b => {
+        b.classList.toggle('active', b.dataset.lead === haState.lead);
+      });
+
+      const solBtn = document.getElementById('haBtnSolution');
+      const solLbl = document.getElementById('haSolutionLabel');
+      if (solBtn && solLbl) {
+        solBtn.style.display = isRoom ? 'inline-flex' : 'none';
+        solBtn.classList.toggle('on', haState.solutionVisible);
+        solBtn.setAttribute('aria-pressed', String(haState.solutionVisible));
+        solBtn.disabled = isRoom && !haState.hasRandomTrial && !haState.solutionVisible;
+        solLbl.textContent = haState.solutionVisible ? 'Nascondi' : 'Soluzione';
+      }
+
+      const revealBlock = document.getElementById('haRevealBlock');
+      const leadWrap = document.getElementById('haLeadGroupWrap');
+      if (revealBlock) {
+        revealBlock.style.display = isBlind ? 'none' : 'flex';
+        revealBlock.classList.toggle('is-readonly', isReadonly);
+      }
+      if (leadWrap) {
+        leadWrap.style.display = isBlind ? 'none' : 'flex';
+        leadWrap.classList.toggle('haas-readonly', isReadonly);
+      }
+
+      const meters = ((haState.delayMs / 1000) * 343).toFixed(1);
       document.getElementById('haDelayVal').textContent = `${haState.delayMs.toFixed(1)} ms`;
       document.getElementById('haMetersVal').textContent = `(≈ ${meters} m in aria)`;
-      document.getElementById('haDelaySlider').value = haState.delayMs;
-      document.getElementById('haStatusBadge').textContent = `Δt = ${haState.delayMs.toFixed(1)} ms (≈ ${meters} m) • ${z.label}`;
+      document.getElementById('haDelaySlider').value = Math.round(norm * 1000);
       document.getElementById('haSecondDbVal').textContent = `${haState.secondDb > 0 ? '+' : ''}${haState.secondDb} dB`;
       document.getElementById('haSecondDb').value = haState.secondDb;
 
-      document.querySelectorAll('#haZonesBar .haas-zone').forEach(el => {
-        el.classList.toggle('active-zone', el.dataset.z === z.key);
+      const delayCursor = document.getElementById('haDelayCursor');
+      if (delayCursor) delayCursor.style.left = `${(norm * 100).toFixed(2)}%`;
+
+      document.querySelectorAll('#haZonesBar .haas-zone').forEach(zBtn => {
+        zBtn.classList.toggle('active-zone', zBtn.dataset.z === zone);
       });
-      document.querySelectorAll('#haViewTabs button').forEach(b => b.classList.toggle('active', b.dataset.view === haState.view));
-      document.querySelectorAll('#haSourceGroup button').forEach(b => b.classList.toggle('active', b.dataset.src === haState.source));
-      document.querySelectorAll('#haLeadGroup button').forEach(b => b.classList.toggle('active', b.dataset.lead === haState.lead));
+
+      const zoneNames = {
+        center: 'Centro (0–1 ms)',
+        shift: 'Spostamento laterale (1–5 ms)',
+        haas: `Fusione Haas → cassa ${haState.lead}`,
+        echo: 'Eco distinto (> 40 ms)'
+      };
+      const statusEl = document.getElementById('haStatusBadge');
+      if (statusEl) {
+        if (isBlind) {
+          statusEl.textContent = haState.hasRandomTrial
+            ? 'Ascolto cieco • Premi «Soluzione» per verificare dove arriva il suono'
+            : 'Premi «Impulso» per ascoltare un suono casuale';
+        } else {
+          statusEl.textContent = `1ª cassa: ${haState.lead} • Δt = ${haState.delayMs.toFixed(1)} ms • ${zoneNames[zone]}`;
+        }
+      }
+
+      // Ridimensiona la timeline appena il pannello torna visibile
+      if (!isBlind) {
+        requestAnimationFrame(() => {
+          const tlRes = setupHiDPICanvas(document.getElementById('haTimelineWrap'), document.getElementById('haasTimelineCanvas'));
+          if (tlRes) haTimelineInfo = tlRes;
+        });
+      }
     }
 
-    /** Calcola la posizione percepita normalizzata (-1 = Sinistra, 0 = Centro, +1 = Destra) */
-    function haPerceivedPan() {
-      const dir = haState.lead === 'L' ? -1 : 1;
-      const ms = haState.delayMs;
-      const dbBias = (haState.secondDb / 18) * (-dir); // +10 dB sulla 2ª cassa sposta leggermente verso la 2ª
-      if (ms <= 1) {
-        return Math.max(-1, Math.min(1, dir * (ms * 0.25) + dbBias * 0.85));
-      } else if (ms <= 5) {
-        const f = (ms - 1) / 4;
-        return Math.max(-1, Math.min(1, dir * (0.25 + f * 0.65) + dbBias * (0.55 - 0.35 * f)));
-      } else if (ms <= 40) {
-        // Zona di precedenza di Haas: la prima cassa domina quasi totalmente anche con +8 dB sulla seconda
-        const override = haState.secondDb > 8 ? (haState.secondDb - 8) * 0.18 * (-dir) : 0;
-        return Math.max(-1, Math.min(1, dir * 0.92 + dbBias * 0.12 + override));
-      }
-      return dir * 0.92;
+    /** Disegna una pillola etichetta leggibile sopra la foto della stanza */
+    function haDrawPill(ctx, cx, cy, text, bg, fg, borderCol) {
+      ctx.save();
+      ctx.font = '600 11px -apple-system, sans-serif';
+      const padX = 10;
+      const tw = ctx.measureText(text).width + padX * 2;
+      const th = 22;
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = borderCol || 'rgba(255,255,255,0.4)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(cx - tw * 0.5, cy - th * 0.5, tw, th, 11);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = fg;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, cx, cy + 0.5);
+      ctx.restore();
     }
 
     function haasDraw(tNow) {
       const { w, h, ctx } = haCanvasInfo;
       ctx.clearRect(0, 0, w, h);
 
-      const elapsedMs = tNow - haState.lastPulsePerf;
-      const showRoom = haState.view === 'room' || haState.view === 'combined';
-      const showTimeline = haState.view === 'timeline' || haState.view === 'combined';
-      const splitSide = haState.view === 'combined' && w >= 620;
+      const isRoom = haState.view === 'room';
+      const isBlind = isRoom && !haState.solutionVisible;
+      const elapsed = tNow - haState.lastTriggerPerf;
+      const waveDur = 900;
 
-      const roomRect = !showRoom ? null : (
-        haState.view === 'room' ? { x: 0, y: 0, w, h }
-          : (splitSide ? { x: 0, y: 0, w: w * 0.52, h } : { x: 0, y: 0, w, h: h * 0.58 })
-      );
-      const timeRect = !showTimeline ? null : (
-        haState.view === 'timeline' ? { x: 0, y: 0, w, h }
-          : (splitSide ? { x: w * 0.52, y: 0, w: w * 0.48, h } : { x: 0, y: h * 0.58, w, h: h * 0.42 })
-      );
+      // 1. Sfondo: foto 16:9 della stanza stereo (o fallback vettoriale pulito)
+      let lx = w * 0.224, rx = w * 0.776, spkY = h * 0.555, spkTopY = h * 0.355;
+      let headX = w * 0.50, headY = h * 0.64;
 
-      // 1. STANZA STEREO DALL'ALTO
-      if (roomRect) {
-        ctx.save();
-        ctx.beginPath(); ctx.rect(roomRect.x, roomRect.y, roomRect.w, roomRect.h); ctx.clip();
-        const rx = roomRect.x + 18, ry = roomRect.y + 18;
-        const rw = roomRect.w - 36, rh = roomRect.h - 36;
-        const cx = rx + rw * 0.5;
-        const headY = ry + rh * 0.74;
-        const spkY = ry + rh * 0.24;
-        const spkSpan = Math.min(rw * 0.38, 175);
-        const spkL = { x: cx - spkSpan, y: spkY };
-        const spkR = { x: cx + spkSpan, y: spkY };
-
-        // Perimetro stanza
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-        ctx.strokeStyle = 'rgba(213, 207, 196, 0.9)';
-        ctx.lineWidth = 1.3;
-        ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, 14); ctx.fill(); ctx.stroke();
-
-        // Fronti d'onda animati in espansione da cassa L e cassa R
-        const distHead = Math.hypot(cx - spkL.x, headY - spkL.y);
-        const travelVisMs = 460; // durata visiva rallentata per rendere leggibile il ritardo Δt
-        const lagVisMs = haState.delayMs * 4.5;
-        const drawWave = (spk, delayOffset, color) => {
-          const age = elapsedMs - delayOffset;
-          if (age < 0 || age > travelVisMs + 120) return;
-          const frac = age / travelVisMs;
-          const rad = frac * distHead * 1.15;
-          const alpha = Math.max(0, 1 - frac * 0.95);
-          ctx.strokeStyle = color.replace('ALPHA', alpha.toFixed(2));
-          ctx.lineWidth = 2.4;
-          ctx.beginPath(); ctx.arc(spk.x, spk.y, rad, 0, Math.PI * 2); ctx.stroke();
-        };
-        drawWave(spkL, haState.lead === 'L' ? 0 : lagVisMs, 'rgba(70, 117, 118, ALPHA)');
-        drawWave(spkR, haState.lead === 'R' ? 0 : lagVisMs, 'rgba(176, 114, 94, ALPHA)');
-
-        // Arco di localizzazione percepita davanti all'ascoltatore
-        const pan = haPerceivedPan();
-        const ghostX = cx + pan * spkSpan;
-        const ghostY = spkY + 26;
-        ctx.strokeStyle = 'rgba(70, 117, 118, 0.25)';
-        ctx.setLineDash([4, 4]);
-        ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.moveTo(spkL.x, ghostY); ctx.lineTo(spkR.x, ghostY); ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Immagine sonora percepita (singola o sdoppiata in eco > 40 ms)
-        const pulseGlow = elapsedMs >= 0 && elapsedMs < 550 ? (1 - elapsedMs / 550) : 0;
-        ctx.fillStyle = `rgba(70, 117, 118, ${(0.22 + 0.35 * pulseGlow).toFixed(2)})`;
-        ctx.beginPath(); ctx.arc(ghostX, ghostY, 16 + pulseGlow * 8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#467576';
-        ctx.beginPath(); ctx.arc(ghostX, ghostY, 8.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#2A2F35';
-        ctx.font = '600 10.5px -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(haState.delayMs > 40 ? '1° Suono' : 'Suono percepito', ghostX, ghostY + 24);
-
-        if (haState.delayMs > 40) {
-          const echoX = haState.lead === 'L' ? spkR.x : spkL.x;
-          ctx.strokeStyle = '#B0725E';
-          ctx.lineWidth = 1.8;
-          ctx.setLineDash([3, 3]);
-          ctx.beginPath(); ctx.arc(echoX, ghostY, 9.5, 0, Math.PI * 2); ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle = '#B0725E';
-          ctx.fillText('Eco (2ª cassa)', echoX, ghostY + 24);
+      if (haRoomImgReady && haRoomImg.naturalWidth > 0) {
+        const imgRatio = haRoomImg.naturalWidth / haRoomImg.naturalHeight;
+        const boxRatio = w / h;
+        let dw = w, dh = h, dx = 0, dy = 0;
+        if (boxRatio > imgRatio) {
+          dh = h;
+          dw = h * imgRatio;
+          dx = (w - dw) * 0.5;
+        } else {
+          dw = w;
+          dh = w / imgRatio;
+          dy = (h - dh) * 0.5;
         }
-
-        // Disegno casse L e R
-        const drawSpk = (spk, label, isLead) => {
-          ctx.fillStyle = isLead ? '#467576' : '#FFFFFF';
-          ctx.strokeStyle = isLead ? '#467576' : '#B0725E';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.roundRect(spk.x - 18, spk.y - 13, 36, 26, 7); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = isLead ? '#FFFFFF' : '#B0725E';
-          ctx.font = '600 11px -apple-system, sans-serif';
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(label, spk.x, spk.y);
-          ctx.textBaseline = 'alphabetic';
-          ctx.fillStyle = '#626B74';
-          ctx.font = '10px -apple-system, sans-serif';
-          ctx.fillText(isLead ? '0 ms (1ª)' : `+${haState.delayMs.toFixed(1)} ms`, spk.x, spk.y - 18);
-        };
-        drawSpk(spkL, 'L', haState.lead === 'L');
-        drawSpk(spkR, 'R', haState.lead === 'R');
-
-        // Testa ascoltatore dall'alto
+        ctx.drawImage(haRoomImg, dx, dy, dw, dh);
+        lx = dx + dw * 0.224;
+        rx = dx + dw * 0.776;
+        spkY = dy + dh * 0.555;
+        spkTopY = dy + dh * 0.345;
+        headX = dx + dw * 0.50;
+        headY = dy + dh * 0.64;
+      } else {
+        // Fallback vettoriale se offline
+        ctx.save();
         ctx.fillStyle = '#EFECE4';
-        ctx.strokeStyle = '#626B74';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.arc(cx, headY, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        // Naso rivolto verso le casse + orecchi
-        ctx.beginPath(); ctx.moveTo(cx - 4, headY - 15); ctx.lineTo(cx, headY - 22); ctx.lineTo(cx + 4, headY - 15); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#626B74';
-        ctx.beginPath(); ctx.ellipse(cx - 17, headY, 3, 6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(cx + 17, headY, 3, 6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.font = '10px -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Ascoltatore', cx, headY + 29);
-
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#5E4B3C';
+        ctx.beginPath(); ctx.roundRect(lx - 22, spkY - 46, 44, 92, 6); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(rx - 22, spkY - 46, 44, 92, 6); ctx.fill();
+        ctx.fillStyle = '#2A2F35';
+        ctx.beginPath(); ctx.arc(headX, headY, 22, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
 
-      // 2. LINEA TEMPORALE DEI DUE IMPULSI (0–70 ms)
-      if (timeRect) {
-        ctx.save();
-        const padL = timeRect.x + 26, padR = 24;
-        const pw = timeRect.w - 50;
-        const topY = timeRect.y + 34;
-        const baseY = timeRect.y + timeRect.h - 36;
-        const ph = Math.max(46, baseY - topY);
-        const maxMs = 70;
-        const xOfMs = ms => padL + (ms / maxMs) * pw;
+      // 2. Fronti d'onda acustici dai due diffusori (nascosti in ascolto cieco per non svelare la cassa)
+      if (!isBlind && elapsed >= 0 && elapsed < waveDur + 360) {
+        // Scala visiva dolce del ritardo (da 0 a 320 ms visivi) per percepire a occhio lo sfasamento
+        const visDelay = Math.min(320, haState.lastLagDelayMs * 4.2);
+        const leadAge = elapsed;
+        const lagAge = elapsed - visDelay;
+        const leadX = haState.lastTriggerLead === 'L' ? lx : rx;
+        const lagX = haState.lastTriggerLead === 'L' ? rx : lx;
 
-        // Fascia verde traslucida: Zona di fusione Haas (5–40 ms)
-        ctx.fillStyle = 'rgba(70, 117, 118, 0.11)';
-        ctx.fillRect(xOfMs(5), topY, xOfMs(40) - xOfMs(5), ph);
+        const drawWave = (cx, cy, age, colorRgb, maxR) => {
+          if (age < 0 || age > waveDur) return;
+          const p = age / waveDur;
+          const alpha = Math.pow(1 - p, 1.55) * 0.78;
+          // Bagliore immediato sul cono del diffusore
+          if (p < 0.25) {
+            const gAlpha = (1 - p / 0.25) * 0.48;
+            const gr = ctx.createRadialGradient(cx, cy, 4, cx, cy, maxR * 0.34);
+            gr.addColorStop(0, `rgba(${colorRgb}, ${gAlpha.toFixed(3)})`);
+            gr.addColorStop(1, `rgba(${colorRgb}, 0)`);
+            ctx.fillStyle = gr;
+            ctx.beginPath(); ctx.arc(cx, cy, maxR * 0.34, 0, Math.PI * 2); ctx.fill();
+          }
+          // Doppio anello di fronte d'onda
+          for (let ring = 0; ring < 2; ring++) {
+            const rp = p - ring * 0.12;
+            if (rp <= 0 || rp > 1) continue;
+            const r = 14 + rp * maxR;
+            ctx.strokeStyle = `rgba(${colorRgb}, ${(alpha * (ring === 0 ? 1 : 0.55)).toFixed(3)})`;
+            ctx.lineWidth = ring === 0 ? 3.2 : 1.8;
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+          }
+        };
 
-        // Fascia rossa tenue: Zona eco (> 40 ms)
-        ctx.fillStyle = 'rgba(176, 114, 94, 0.08)';
-        ctx.fillRect(xOfMs(40), topY, xOfMs(70) - xOfMs(40), ph);
+        const maxR = Math.hypot(headX - lx, headY - spkY) * 1.15;
+        drawWave(leadX, spkY, leadAge, '70, 117, 118', maxR);
+        drawWave(lagX, spkY, lagAge, '176, 114, 94', maxR);
+      } else if (isBlind && elapsed >= 0 && elapsed < 520) {
+        // In ascolto cieco, un solo impulso neutro sull'ascoltatore conferma che il suono è partito senza svelare L/R
+        const p = elapsed / 520;
+        ctx.strokeStyle = `rgba(70, 117, 118, ${((1 - p) * 0.45).toFixed(3)})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(headX, headY, 22 + p * 44, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
-        // Soglia 40 ms
-        ctx.strokeStyle = 'rgba(176, 114, 94, 0.55)';
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath(); ctx.moveTo(xOfMs(40), topY); ctx.lineTo(xOfMs(40), baseY); ctx.stroke();
-        ctx.setLineDash([]);
+      // 3. Etichette a pillola sopra i due diffusori
+      if (isBlind) {
+        haDrawPill(ctx, lx, spkTopY, 'L · ???', 'rgba(42, 47, 53, 0.78)', '#FFFFFF', 'rgba(255,255,255,0.28)');
+        haDrawPill(ctx, rx, spkTopY, 'R · ???', 'rgba(42, 47, 53, 0.78)', '#FFFFFF', 'rgba(255,255,255,0.28)');
+      } else {
+        const lLead = haState.lead === 'L';
+        const lTxt = lLead ? 'L · 0 ms (1ª)' : `L · +${haState.delayMs.toFixed(1)} ms`;
+        const rTxt = !lLead ? 'R · 0 ms (1ª)' : `R · +${haState.delayMs.toFixed(1)} ms`;
+        haDrawPill(
+          ctx, lx, spkTopY, lTxt,
+          lLead ? 'rgba(70, 117, 118, 0.92)' : 'rgba(176, 114, 94, 0.88)',
+          '#FFFFFF', 'rgba(255,255,255,0.55)'
+        );
+        haDrawPill(
+          ctx, rx, spkTopY, rTxt,
+          !lLead ? 'rgba(70, 117, 118, 0.92)' : 'rgba(176, 114, 94, 0.88)',
+          '#FFFFFF', 'rgba(255,255,255,0.55)'
+        );
+      }
 
-        // Asse orizzontale
-        ctx.strokeStyle = 'rgba(213, 207, 196, 0.9)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.moveTo(padL, baseY); ctx.lineTo(padL + pw, baseY); ctx.stroke();
+      // 4. Binario superiore del Suono Percepito (sopra i pannelli acustici)
+      const railY = Math.max(24, h * 0.095);
+      const railL = lx;
+      const railR = rx;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(railL, railY); ctx.lineTo(railR, railY); ctx.stroke();
 
-        ctx.font = '10px -apple-system, sans-serif';
-        ctx.fillStyle = '#8E959C';
-        ctx.textAlign = 'center';
-        [0, 5, 20, 40, 60, 70].forEach(ms => {
-          const x = xOfMs(ms);
-          ctx.beginPath(); ctx.moveTo(x, baseY); ctx.lineTo(x, baseY + 5); ctx.stroke();
-          ctx.fillText(`${ms} ms`, x, baseY + 17);
-        });
+      ctx.strokeStyle = 'rgba(42, 47, 53, 0.34)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(railL, railY); ctx.lineTo(railR, railY); ctx.stroke();
 
-        ctx.fillStyle = '#467576';
-        ctx.font = '600 10px -apple-system, sans-serif';
-        ctx.fillText('Fusione Haas (5–40 ms)', (xOfMs(5) + xOfMs(40)) * 0.5, topY + 13);
-        ctx.fillStyle = '#B0725E';
-        ctx.fillText('Eco', (xOfMs(40) + xOfMs(70)) * 0.5, topY + 13);
+      // Tacca centrale di riferimento
+      ctx.strokeStyle = 'rgba(42, 47, 53, 0.42)';
+      ctx.beginPath(); ctx.moveTo((railL + railR) * 0.5, railY - 5); ctx.lineTo((railL + railR) * 0.5, railY + 5); ctx.stroke();
 
-        // 1° Impulso (sempre a 0 ms)
-        const h1 = ph * 0.68;
-        const x1 = xOfMs(0);
-        ctx.strokeStyle = '#467576';
-        ctx.lineWidth = 5;
-        ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(x1, baseY); ctx.lineTo(x1, baseY - h1); ctx.stroke();
-        ctx.fillStyle = '#467576';
-        ctx.textAlign = 'left';
-        ctx.fillText(`1ª (${haState.lead})`, x1, baseY - h1 - 8);
+      if (isBlind) {
+        haDrawPill(ctx, (railL + railR) * 0.5, railY, 'Suono percepito: ?', 'rgba(42, 47, 53, 0.82)', '#FFFFFF', 'rgba(255,255,255,0.35)');
+      } else {
+        const pan = haPerceivedPan(haState.delayMs, haState.lead, haState.secondDb);
+        const dotX = (railL + railR) * 0.5 + pan * ((railR - railL) * 0.5);
+        const pulse = (elapsed >= 0 && elapsed < 380) ? (1 - elapsed / 380) : 0;
 
-        // 2° Impulso (a Δt ms, altezza proporzionale al guadagno in dB)
-        const dbNorm = Math.max(0.28, Math.min(1.0, 0.68 * Math.pow(10, haState.secondDb / 26)));
-        const h2 = ph * dbNorm;
-        const x2 = xOfMs(haState.delayMs);
-        ctx.strokeStyle = '#B0725E';
-        ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.moveTo(x2, baseY); ctx.lineTo(x2, baseY - h2); ctx.stroke();
-        ctx.fillStyle = '#B0725E';
-        ctx.textAlign = haState.delayMs > 56 ? 'right' : 'center';
-        const secondLabel = haState.lead === 'L' ? 'R' : 'L';
-        ctx.fillText(`2ª (${secondLabel}) +${haState.delayMs.toFixed(1)} ms`, x2, baseY - h2 - 8);
-
-        // Cursore temporale animato al lancio dell'impulso
-        if (elapsedMs >= 0 && elapsedMs <= 420) {
-          const curMs = (elapsedMs / 420) * maxMs;
-          const cx = xOfMs(curMs);
-          ctx.strokeStyle = 'rgba(42, 47, 53, 0.35)';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(cx, baseY); ctx.stroke();
+        // Se > 40 ms compare anche il secondo pallino dell'Eco distinto sul lato ritardato
+        if (haState.delayMs > 40) {
+          const echoX = haState.lead === 'L' ? railR : railL;
+          ctx.fillStyle = 'rgba(176, 114, 94, 0.28)';
+          ctx.beginPath(); ctx.arc(echoX, railY, 12 + pulse * 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#B0725E';
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(echoX, railY, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          haDrawPill(ctx, echoX, railY + 24, 'Eco', 'rgba(176, 114, 94, 0.9)', '#FFFFFF', 'rgba(255,255,255,0.45)');
         }
-        ctx.restore();
+
+        // Pallino principale del Suono percepito
+        ctx.fillStyle = `rgba(70, 117, 118, ${(0.24 + pulse * 0.35).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(dotX, railY, 13 + pulse * 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#467576';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(dotX, railY, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        const lblTxt = haState.delayMs > 40 ? '1° suono' : 'Suono percepito';
+        haDrawPill(ctx, dotX, railY + 24, lblTxt, 'rgba(70, 117, 118, 0.92)', '#FFFFFF', 'rgba(255,255,255,0.45)');
+      }
+      ctx.restore();
+
+      // 5. Grafico temporale fuso con i 4 contenitori + cursore luminoso in trasparenza
+      if (!isBlind && haTimelineInfo && haTimelineInfo.w > 0) {
+        const tw = haTimelineInfo.w;
+        const th = haTimelineInfo.h;
+        const tctx = haTimelineInfo.ctx;
+        tctx.clearRect(0, 0, tw, th);
+
+        // Fasce verticali di sfondo allineate esattamente ai 4 contenitori sottostanti
+        const zoneColors = [
+          'rgba(70, 117, 118, 0.04)',
+          'rgba(70, 117, 118, 0.07)',
+          'rgba(70, 117, 118, 0.11)',
+          'rgba(176, 114, 94, 0.09)'
+        ];
+        for (let z = 0; z < 4; z++) {
+          tctx.fillStyle = zoneColors[z];
+          tctx.fillRect((z / 4) * tw, 0, tw / 4, th);
+          if (z > 0) {
+            tctx.strokeStyle = 'rgba(213, 207, 196, 0.65)';
+            tctx.lineWidth = 1;
+            tctx.beginPath();
+            tctx.moveTo((z / 4) * tw, 0);
+            tctx.lineTo((z / 4) * tw, th);
+            tctx.stroke();
+          }
+        }
+
+        const baseY = th - 16;
+        tctx.strokeStyle = 'rgba(42, 47, 53, 0.22)';
+        tctx.lineWidth = 1.2;
+        tctx.beginPath(); tctx.moveTo(0, baseY); tctx.lineTo(tw, baseY); tctx.stroke();
+
+        // Impulso 1ª cassa a t = 0 ms
+        const x1 = 10;
+        const h1 = th * 0.62;
+        tctx.strokeStyle = '#467576';
+        tctx.lineWidth = 4;
+        tctx.lineCap = 'round';
+        tctx.beginPath(); tctx.moveTo(x1, baseY); tctx.lineTo(x1, baseY - h1); tctx.stroke();
+        tctx.fillStyle = '#467576';
+        tctx.beginPath(); tctx.arc(x1, baseY - h1, 4.5, 0, Math.PI * 2); tctx.fill();
+        tctx.font = '600 10px -apple-system, sans-serif';
+        tctx.textAlign = 'left';
+        tctx.fillText(`1ª (${haState.lead})`, x1 + 7, baseY - h1 + 4);
+
+        // Impulso 2ª cassa a Δt con altezza proporzionale al livello in dB
+        const norm = haDelayToNorm(haState.delayMs);
+        const x2 = Math.max(18, Math.min(tw - 10, norm * tw));
+        const dbScale = Math.max(0.32, Math.min(1.18, Math.pow(10, haState.secondDb / 30)));
+        const h2 = Math.min(th - 28, h1 * dbScale);
+        const lagSide = haState.lead === 'L' ? 'R' : 'L';
+        tctx.strokeStyle = '#B0725E';
+        tctx.lineWidth = 4;
+        tctx.beginPath(); tctx.moveTo(x2, baseY); tctx.lineTo(x2, baseY - h2); tctx.stroke();
+        tctx.fillStyle = '#B0725E';
+        tctx.beginPath(); tctx.arc(x2, baseY - h2, 4.5, 0, Math.PI * 2); tctx.fill();
+        tctx.textAlign = x2 > tw - 85 ? 'right' : 'left';
+        const lblOffset = x2 > tw - 85 ? -8 : 8;
+        tctx.fillText(`2ª (${lagSide}) +${haState.delayMs.toFixed(1)} ms`, x2 + lblOffset, baseY - h2 + 4);
+
+        // Cursore luminoso animato che attraversa in trasparenza grafico e contenitori ad ogni impulso
+        const sweepEl = document.getElementById('haSweepCursor');
+        if (sweepEl) {
+          const sweepDur = 680;
+          if (elapsed >= 0 && elapsed < sweepDur) {
+            const sp = elapsed / sweepDur;
+            sweepEl.style.left = `${(sp * 100).toFixed(2)}%`;
+            sweepEl.style.opacity = String((Math.sin(sp * Math.PI) * 0.92).toFixed(3));
+          } else {
+            sweepEl.style.opacity = '0';
+          }
+        }
       }
     }
 
-    document.getElementById('haBtnTrigger').addEventListener('click', () => haTriggerPulse());
+    // Eventi modulo Effetto Haas
+    document.querySelectorAll('#haViewTabs button').forEach(b => b.addEventListener('click', () => {
+      const nextView = b.dataset.view;
+      if (haState.view === nextView) return;
+      haasStop();
+      haState.view = nextView;
+      if (nextView === 'room') {
+        haState.solutionVisible = false;
+        haState.hasRandomTrial = false;
+      }
+      haUpdateUI();
+    }));
+
+    document.getElementById('haBtnTrigger').addEventListener('click', () => {
+      if (haState.view === 'room' && !haState.solutionVisible) {
+        haPickRandomTrial();
+        haUpdateUI();
+      }
+      haTriggerImpulse();
+    });
+
     document.getElementById('haBtnAuto').addEventListener('click', e => {
       haState.auto = !haState.auto;
       e.currentTarget.classList.toggle('on', haState.auto);
       e.currentTarget.setAttribute('aria-pressed', String(haState.auto));
       clearInterval(haState.autoTimer);
       if (haState.auto) {
-        haTriggerPulse();
-        haState.autoTimer = setInterval(haTriggerPulse, 900);
+        if (haState.view === 'room' && !haState.solutionVisible && !haState.hasRandomTrial) {
+          haPickRandomTrial();
+          haUpdateUI();
+        }
+        haTriggerImpulse();
+        haState.autoTimer = setInterval(() => {
+          if (currentView !== 'haas') { haasStop(); return; }
+          haTriggerImpulse();
+        }, 900);
       }
     });
-    document.querySelectorAll('#haViewTabs button').forEach(b => b.addEventListener('click', () => {
-      haState.view = b.dataset.view;
+
+    document.getElementById('haBtnSolution').addEventListener('click', () => {
+      if (haState.view !== 'room') return;
+      if (!haState.solutionVisible) {
+        if (!haState.hasRandomTrial) return;
+        haState.solutionVisible = true;
+      } else {
+        haState.solutionVisible = false;
+        haState.hasRandomTrial = false;
+      }
       haUpdateUI();
-    }));
+    });
+
     document.querySelectorAll('#haSourceGroup button').forEach(b => b.addEventListener('click', () => {
       haState.source = b.dataset.src;
       haUpdateUI();
-      haTriggerPulse();
+      if (haState.view === 'combined' || haState.hasRandomTrial) haTriggerImpulse();
     }));
+
     document.querySelectorAll('#haLeadGroup button').forEach(b => b.addEventListener('click', () => {
+      if (haState.view === 'room') return;
       haState.lead = b.dataset.lead;
       haUpdateUI();
-      haTriggerPulse();
+      haTriggerImpulse();
     }));
-    document.getElementById('haDelaySlider').addEventListener('input', e => {
-      haState.delayMs = parseFloat(e.target.value);
-      haUpdateUI();
-    });
-    document.getElementById('haDelaySlider').addEventListener('change', () => {
-      if (!haState.auto) haTriggerPulse();
-    });
-    document.getElementById('haBtnZero').addEventListener('click', () => {
-      haState.delayMs = 0;
-      haUpdateUI();
-      haTriggerPulse();
-    });
-    document.getElementById('haSecondDb').addEventListener('input', e => {
-      haState.secondDb = Number(e.target.value);
-      haUpdateUI();
-    });
+
     document.getElementById('haVolume').addEventListener('input', e => {
       haState.volume = parseFloat(e.target.value);
     });
-    document.querySelectorAll('#haGuidePills button').forEach(b => b.addEventListener('click', () => {
-      const step = Number(b.dataset.step);
-      document.querySelectorAll('#haGuidePills button').forEach(x => x.classList.remove('active'));
-      b.classList.add('active');
-      document.getElementById('haGuideCaption').textContent = HA_GUIDE[step] || '';
-      if (step === 1) { haState.delayMs = 0; haState.secondDb = 0; }
-      else if (step === 2) { haState.delayMs = 15; haState.secondDb = 0; }
-      else if (step === 3) { haState.delayMs = 55; haState.secondDb = 0; }
+
+    document.getElementById('haDelaySlider').addEventListener('input', e => {
+      if (haState.view === 'room') return;
+      haState.delayMs = haNormToDelay(Number(e.target.value) / 1000);
       haUpdateUI();
-      haTriggerPulse();
+    });
+
+    document.getElementById('haBtnZero').addEventListener('click', () => {
+      if (haState.view === 'room') return;
+      haState.delayMs = 0;
+      haUpdateUI();
+      haTriggerImpulse();
+    });
+
+    document.getElementById('haSecondDb').addEventListener('input', e => {
+      if (haState.view === 'room') return;
+      haState.secondDb = Number(e.target.value);
+      haUpdateUI();
+    });
+
+    document.querySelectorAll('#haZonesBar .haas-zone').forEach(zBtn => zBtn.addEventListener('click', () => {
+      if (haState.view === 'room') return;
+      haState.delayMs = parseFloat(zBtn.dataset.preset);
+      haUpdateUI();
+      haTriggerImpulse();
     }));
+
+    // Interazione diretta (click / drag) sul grafico fuso della timeline Haas
+    const haTlWrap = document.getElementById('haTimelineWrap');
+    const haUpdateFromTimelinePointer = (e) => {
+      if (haState.view === 'room') return;
+      const rect = haTlWrap.getBoundingClientRect();
+      const norm = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      haState.delayMs = haNormToDelay(norm);
+      haUpdateUI();
+    };
+    haTlWrap.addEventListener('pointerdown', e => {
+      if (haState.view === 'room') return;
+      haTlWrap.setPointerCapture(e.pointerId);
+      haState.draggingTimeline = true;
+      haUpdateFromTimelinePointer(e);
+    });
+    haTlWrap.addEventListener('pointermove', e => {
+      if (!haState.draggingTimeline) return;
+      haUpdateFromTimelinePointer(e);
+    });
+    haTlWrap.addEventListener('pointerup', e => {
+      if (!haState.draggingTimeline) return;
+      haState.draggingTimeline = false;
+      haTriggerImpulse();
+    });
+    haTlWrap.addEventListener('pointercancel', () => {
+      haState.draggingTimeline = false;
+    });
 
     /* ==========================================================================
        9. MODULO 8 (ID 6): ILLUSIONE DELL'OTTAVA DI DEUTSCH
@@ -6230,150 +6628,97 @@
     const deState = {
       playing: false,
       lowFreq: 400,
-      channel: 'both', // 'both' | 'L' | 'R'
-      swapped: false,
-      rate: 4.0,
+      rate: 4.0,         // note al secondo (default 4.0 = 250 ms = 240 bpm)
+      channel: 'both',   // 'both' | 'L' | 'R'
+      swap: false,
       volume: 0.58,
       step: 0,
-      nextTime: 0,
-      timer: null,
+      nextStepTime: 0,
       history: []
     };
 
-    let deMaster = null, deMerger = null, deOscL = null, deOscR = null, deGainL = null, deGainR = null;
+    let deReady = false, deOscL = null, deOscR = null, deGainL = null, deGainR = null, deMaster = null;
+    let deTimer = null;
     let deCanvasInfo = { w: 600, h: 320, ctx: document.getElementById('deutschCanvas').getContext('2d') };
 
-    /** Applica l'ampiezza identica (o muto selettivo L/R) senza interrompere la continuità di fase */
-    function deSyncChannelGains(immediate = false, atTime) {
-      if (!deGainL || !deGainR || !sharedAudioCtx) return;
-      const t = atTime !== undefined ? atTime : sharedAudioCtx.currentTime;
-      const targetL = (deState.channel === 'both' || deState.channel === 'L') ? 0.45 : 0.0001;
-      const targetR = (deState.channel === 'both' || deState.channel === 'R') ? 0.45 : 0.0001;
+    function deInitAudio() {
+      if (deReady) return;
+      const ctx = getAudioContext();
+      const t0 = ctx.currentTime + 0.015;
+      const merger = ctx.createChannelMerger(2);
+      deMaster = ctx.createGain();
+      deMaster.gain.setValueAtTime(0, ctx.currentTime);
+      merger.connect(deMaster);
+      deMaster.connect(ctx.destination);
 
-      if (immediate) {
-        deGainL.gain.setValueAtTime(targetL, t);
-        deGainR.gain.setValueAtTime(targetR, t);
-      } else {
-        const gainPairs = [
-          [deGainL.gain, targetL],
-          [deGainR.gain, targetR]
-        ];
-        gainPairs.forEach(([param, val]) => {
-          param.cancelScheduledValues(t);
-          param.setValueAtTime(Math.max(0.0001, param.value), t);
-          param.linearRampToValueAtTime(val, t + 0.015);
-        });
-      }
+      deOscL = ctx.createOscillator();
+      deOscR = ctx.createOscillator();
+      deGainL = ctx.createGain();
+      deGainR = ctx.createGain();
+      deOscL.type = 'sine';
+      deOscR.type = 'sine';
+      deOscL.frequency.setValueAtTime(deState.lowFreq * 2, t0);
+      deOscR.frequency.setValueAtTime(deState.lowFreq, t0);
+      deGainL.gain.setValueAtTime(0.45, t0);
+      deGainR.gain.setValueAtTime(0.45, t0);
+
+      deOscL.connect(deGainL); deGainL.connect(merger, 0, 0);
+      deOscR.connect(deGainR); deGainR.connect(merger, 0, 1);
+      deOscL.start(t0);
+      deOscR.start(t0);
+      deReady = true;
     }
 
-    /** Chiude la coppia di oscillatori continui con un breve fade-out solo sulla chiusura complessiva */
-    function deTeardownNodes() {
-      const oldMaster = deMaster;
-      const oldMerger = deMerger;
-      const oldOscL = deOscL;
-      const oldOscR = deOscR;
-      const oldGainL = deGainL;
-      const oldGainR = deGainR;
-
-      deMaster = null;
-      deMerger = null;
-      deOscL = null;
-      deOscR = null;
-      deGainL = null;
-      deGainR = null;
-
-      if (oldMaster && sharedAudioCtx) {
-        const ct = sharedAudioCtx.currentTime;
-        oldMaster.gain.cancelScheduledValues(ct);
-        oldMaster.gain.setValueAtTime(Math.max(0.0001, oldMaster.gain.value), ct);
-        oldMaster.gain.linearRampToValueAtTime(0.0001, ct + 0.02);
-        setTimeout(() => {
-          try { if (oldOscL) oldOscL.stop(); } catch (e) {}
-          try { if (oldOscR) oldOscR.stop(); } catch (e) {}
-          [oldOscL, oldOscR, oldGainL, oldGainR, oldMerger, oldMaster].forEach(n => {
-            try { if (n) n.disconnect(); } catch (e) {}
-          });
-        }, 45);
-      }
+    function deSyncGains() {
+      if (!deReady || !sharedAudioCtx) return;
+      const ct = sharedAudioCtx.currentTime;
+      const useL = deState.channel === 'both' || deState.channel === 'L';
+      const useR = deState.channel === 'both' || deState.channel === 'R';
+      deGainL.gain.setTargetAtTime(useL ? 0.48 : 0, ct, 0.015);
+      deGainR.gain.setTargetAtTime(useR ? 0.48 : 0, ct, 0.015);
+      deMaster.gain.cancelScheduledValues(ct);
+      deMaster.gain.setTargetAtTime(deState.playing ? deState.volume * 0.55 : 0, ct, 0.025);
     }
 
-    function deScheduleStep() {
-      if (!deState.playing || !sharedAudioCtx || !deOscL || !deOscR) return;
-      const ctx = sharedAudioCtx;
-      const horizon = ctx.currentTime + 0.14;
+    function deScheduler() {
+      if (!deState.playing || !sharedAudioCtx || !deReady) return;
+      const horizon = sharedAudioCtx.currentTime + 0.14;
+      const stepDur = 1 / deState.rate;
+      const low = deState.lowFreq;
+      const high = low * 2;
 
-      if (deState.nextTime < ctx.currentTime - 0.2) {
-        deState.nextTime = ctx.currentTime + 0.02;
-      }
-
-      while (deState.nextTime < horizon) {
-        const dur = 1 / deState.rate;
+      while (deState.nextStepTime < horizon) {
         const isEven = (deState.step % 2) === 0;
-        const leftHigh = deState.swapped ? !isEven : isEven;
-        const rightHigh = !leftHigh;
-        const fLow = deState.lowFreq;
-        const fHigh = deState.lowFreq * 2;
-        const fL = leftHigh ? fHigh : fLow;
-        const fR = rightHigh ? fHigh : fLow;
-        const t0 = deState.nextTime;
+        const leftIsHigh = deState.swap ? !isEven : isEven;
+        const fL = leftIsHigh ? high : low;
+        const fR = leftIsHigh ? low : high;
 
-        // Cambio istantaneo di frequenza su sinusoidi continue: ampiezza piatta, 0 ms di pausa e fase continua (zero-crossing a 250 ms)
-        deOscL.frequency.setValueAtTime(fL, t0);
-        deOscR.frequency.setValueAtTime(fR, t0);
+        deOscL.frequency.setValueAtTime(fL, deState.nextStepTime);
+        deOscR.frequency.setValueAtTime(fR, deState.nextStepTime);
 
-        deState.history.push({ step: deState.step, time: t0, dur, leftHigh, rightHigh });
-        if (deState.history.length > 24) deState.history.shift();
+        deState.history.push({
+          t: deState.nextStepTime,
+          dur: stepDur,
+          leftHigh: leftIsHigh
+        });
+        if (deState.history.length > 28) deState.history.shift();
 
         deState.step++;
-        deState.nextTime += dur;
+        deState.nextStepTime += stepDur;
       }
     }
 
     function deutschStart() {
-      deTeardownNodes();
+      deInitAudio();
       const ctx = getAudioContext();
-      const tStart = ctx.currentTime + 0.025;
-
-      deMaster = ctx.createGain();
-      deMaster.gain.setValueAtTime(0.0001, tStart);
-      // Breve fade-in lineare solo all'apertura complessiva della sequenza
-      deMaster.gain.linearRampToValueAtTime(Math.max(0.0001, deState.volume * 0.55), tStart + 0.02);
-      deMaster.connect(ctx.destination);
-
-      deMerger = ctx.createChannelMerger(2);
-      deMerger.connect(deMaster);
-
-      deOscL = ctx.createOscillator();
-      deOscR = ctx.createOscillator();
-      deOscL.type = 'sine';
-      deOscR.type = 'sine';
-
-      deGainL = ctx.createGain();
-      deGainR = ctx.createGain();
-      deSyncChannelGains(true, tStart);
-
-      const fLow = deState.lowFreq;
-      const fHigh = deState.lowFreq * 2;
-      const initLeftHigh = !deState.swapped;
-      deOscL.frequency.setValueAtTime(initLeftHigh ? fHigh : fLow, tStart);
-      deOscR.frequency.setValueAtTime(initLeftHigh ? fLow : fHigh, tStart);
-
-      deOscL.connect(deGainL); deGainL.connect(deMerger, 0, 0);
-      deOscR.connect(deGainR); deGainR.connect(deMerger, 0, 1);
-
-      // Avvio sincronizzato al campione da fase 0 rad per entrambi i canali
-      deOscL.start(tStart);
-      deOscR.start(tStart);
-
+      deState.playing = true;
       deState.step = 0;
       deState.history = [];
-      deState.playing = true;
-      deState.nextTime = tStart;
-
-      clearInterval(deState.timer);
-      deScheduleStep();
-      deState.timer = setInterval(deScheduleStep, 25);
-
+      deState.nextStepTime = ctx.currentTime + 0.025;
+      deSyncGains();
+      clearInterval(deTimer);
+      deTimer = setInterval(deScheduler, 25);
+      deScheduler();
       document.getElementById('deBtnPlay').classList.add('is-playing');
       document.getElementById('dePlayIcon').textContent = '❚❚';
       document.getElementById('dePlayText').textContent = 'Pausa';
@@ -6381,9 +6726,9 @@
 
     function deutschStop() {
       deState.playing = false;
-      clearInterval(deState.timer);
-      deState.timer = null;
-      deTeardownNodes();
+      clearInterval(deTimer);
+      deTimer = null;
+      if (deReady && sharedAudioCtx) deSyncGains();
       document.getElementById('deBtnPlay').classList.remove('is-playing');
       document.getElementById('dePlayIcon').textContent = '▶';
       document.getElementById('dePlayText').textContent = 'Ascolta';
@@ -6392,146 +6737,137 @@
     function deUpdateUI() {
       const bpm = Math.round(deState.rate * 60);
       const ms = Math.round(1000 / deState.rate);
-      const rateNum = Math.round(deState.rate * 10) / 10;
-      const rateStr = Number.isInteger(rateNum) ? String(rateNum) : rateNum.toFixed(1);
-      const noteWord = rateNum === 1 ? 'nota' : 'note';
       const chMap = { both: 'Stereo Dx+Sx', L: 'Solo canale Sx', R: 'Solo canale Dx' };
-      const swapTxt = deState.swapped ? ' • Invertito' : '';
-      document.getElementById('deLiveReadout').textContent =
-        `${bpm} bpm · ${rateStr} ${noteWord}/s (${ms} ms) • ${chMap[deState.channel]}${swapTxt}`;
-      document.getElementById('deRateDetails').innerHTML =
-        `<strong>${bpm} bpm</strong> = ${rateStr} ${noteWord} al secondo (ogni nota dura ${ms} ms)`;
+      const rateStr = Number.isInteger(deState.rate) ? String(deState.rate) : deState.rate.toFixed(1);
+
+      document.getElementById('deLiveReadout').textContent = `${bpm} bpm · ${rateStr} note/s (${ms} ms) • ${chMap[deState.channel]}`;
+      document.getElementById('deRateDetails').innerHTML = `<strong>${bpm} bpm</strong> = ${rateStr} note al secondo (ogni nota dura ${ms} ms)`;
       document.getElementById('deRateSlider').value = deState.rate;
 
-      document.querySelectorAll('#deOctaveGroup button').forEach(b => b.classList.toggle('active', Number(b.dataset.low) === deState.lowFreq));
-      document.querySelectorAll('#deChannelGroup button').forEach(b => b.classList.toggle('active', b.dataset.ch === deState.channel));
+      document.querySelectorAll('#deOctaveGroup button').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.low) === deState.lowFreq);
+      });
+      document.querySelectorAll('#deChannelGroup button').forEach(b => {
+        b.classList.toggle('active', b.dataset.ch === deState.channel);
+      });
       const swapBtn = document.getElementById('deBtnSwap');
-      swapBtn.classList.toggle('on', deState.swapped);
-      swapBtn.setAttribute('aria-pressed', String(deState.swapped));
+      swapBtn.classList.toggle('on', deState.swap);
+      swapBtn.setAttribute('aria-pressed', String(deState.swap));
     }
 
     function deutschDraw() {
       const { w, h, ctx } = deCanvasInfo;
       ctx.clearRect(0, 0, w, h);
 
-      const padL = 88, padR = 24, padT = 26, padB = 22;
+      const padL = 26, padR = 26;
       const pw = w - padL - padR;
-      const ph = h - padT - padB;
-      const laneH = ph * 0.44;
-      const gapH = ph * 0.12;
-      const topL = padT;
-      const topR = padT + laneH + gapH;
-      const fLow = deState.lowFreq;
-      const fHigh = deState.lowFreq * 2;
+      const now = sharedAudioCtx ? sharedAudioCtx.currentTime : 0;
+      const low = deState.lowFreq;
+      const high = low * 2;
       const useL = deState.channel === 'both' || deState.channel === 'L';
       const useR = deState.channel === 'both' || deState.channel === 'R';
-      const now = sharedAudioCtx ? sharedAudioCtx.currentTime : 0;
+      const slots = 8;
+      const slotW = pw / slots;
 
-      ctx.save();
-
-      // Sfondo corsie stereo Sinistro / Destro
-      const lanes = [
-        { y: topL, title: 'Canale Sx', sub: useL ? 'Attivo' : 'Muto', enabled: useL, isLeft: true },
-        { y: topR, title: 'Canale Dx', sub: useR ? 'Attivo' : 'Muto', enabled: useR, isLeft: false }
-      ];
-
-      lanes.forEach(ln => {
-        ctx.fillStyle = ln.enabled ? 'rgba(255, 255, 255, 0.56)' : 'rgba(240, 238, 232, 0.45)';
-        ctx.strokeStyle = 'rgba(213, 207, 196, 0.85)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.roundRect(padL, ln.y, pw, laneH, 12); ctx.fill(); ctx.stroke();
-
-        // Linea mediana che separa la fascia Acuta (sopra) dalla fascia Grave (sotto)
-        const midY = ln.y + laneH * 0.5;
-        ctx.strokeStyle = 'rgba(213, 207, 196, 0.55)';
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath(); ctx.moveTo(padL + 8, midY); ctx.lineTo(padL + pw - 8, midY); ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Etichette laterali canale e frequenze ottava
-        ctx.textAlign = 'left';
-        ctx.fillStyle = ln.enabled ? '#2A2F35' : '#9AA1A8';
-        ctx.font = '600 11.5px -apple-system, sans-serif';
-        ctx.fillText(ln.title, 12, midY - 4);
-        ctx.fillStyle = ln.enabled ? '#637896' : '#B0B6BC';
-        ctx.font = '10.5px -apple-system, sans-serif';
-        ctx.fillText(ln.sub, 12, midY + 11);
-
-        ctx.textAlign = 'right';
-        ctx.fillStyle = '#8E959C';
-        ctx.font = '9.5px -apple-system, sans-serif';
-        ctx.fillText(`${fHigh} Hz`, padL - 8, ln.y + laneH * 0.28);
-        ctx.fillText(`${fLow} Hz`, padL - 8, ln.y + laneH * 0.78);
-      });
-
-      // Finestra temporale scorrevole (mostra 8 blocchi consecutivi)
-      const cols = 8;
-      const colW = pw / cols;
-      let activeStep = -1;
+      // Indice del passo corrente in corso
+      let activeIdx = -1;
       if (deState.playing && deState.history.length > 0) {
         for (let i = deState.history.length - 1; i >= 0; i--) {
-          const ev = deState.history[i];
-          if (now >= ev.time && now < ev.time + ev.dur) {
-            activeStep = ev.step;
+          if (now >= deState.history[i].t) {
+            activeIdx = i % slots;
             break;
           }
         }
       }
 
-      const activeCol = activeStep >= 0 ? (activeStep % cols) : -1;
+      ctx.save();
+      const tracks = [
+        { title: `STIMOLO REALE · ORECCHIO SINISTRO (Sx)`, yTop: 28, h: h * 0.25, side: 'L', enabled: useL, color: '#637896' },
+        { title: `STIMOLO REALE · ORECCHIO DESTRO (Dx)`, yTop: h * 0.36, h: h * 0.25, side: 'R', enabled: useR, color: '#7C6A88' }
+      ];
 
-      // Disegno dei blocchi alternati Acuta / Grave nei due canali
-      lanes.forEach(ln => {
-        const enabled = ln.enabled;
-        for (let c = 0; c < cols; c++) {
-          const isEven = (c % 2) === 0;
-          const leftHigh = deState.swapped ? !isEven : isEven;
-          const isHigh = ln.isLeft ? leftHigh : !leftHigh;
-          const isCur = c === activeCol;
+      tracks.forEach(tr => {
+        ctx.fillStyle = tr.enabled ? tr.color : '#A8AEB4';
+        ctx.font = '600 10.5px -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(tr.enabled ? tr.title : `${tr.title} (MUTO)`, padL, tr.yTop - 7);
 
-          const bx = padL + c * colW + 4;
-          const bw = Math.max(8, colW - 8);
-          const bh = laneH * 0.36;
-          const by = isHigh ? (ln.y + laneH * 0.09) : (ln.y + laneH * 0.55);
+        const highY = tr.yTop + tr.h * 0.22;
+        const lowY = tr.yTop + tr.h * 0.72;
+        ctx.strokeStyle = 'rgba(213, 207, 196, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, highY); ctx.lineTo(padL + pw, highY);
+        ctx.moveTo(padL, lowY); ctx.lineTo(padL + pw, lowY);
+        ctx.stroke();
 
-          if (!enabled) {
-            ctx.fillStyle = 'rgba(142, 149, 156, 0.16)';
-            ctx.strokeStyle = 'rgba(142, 149, 156, 0.35)';
-          } else if (isHigh) {
-            ctx.fillStyle = isCur ? '#4F627D' : 'rgba(99, 120, 150, 0.78)';
-            ctx.strokeStyle = isCur ? '#2A2F35' : 'rgba(79, 98, 125, 0.9)';
-          } else {
-            ctx.fillStyle = isCur ? '#965F4D' : 'rgba(176, 114, 94, 0.76)';
-            ctx.strokeStyle = isCur ? '#2A2F35' : 'rgba(150, 95, 77, 0.9)';
-          }
+        for (let i = 0; i < slots; i++) {
+          const isEven = (i % 2) === 0;
+          const leftIsHigh = deState.swap ? !isEven : isEven;
+          const isHigh = tr.side === 'L' ? leftIsHigh : !leftIsHigh;
+          const x = padL + i * slotW + 3;
+          const bw = slotW - 6;
+          const by = (isHigh ? highY : lowY) - 10;
+          const isCur = deState.playing && i === activeIdx;
 
-          ctx.lineWidth = isCur ? 2.2 : 1.1;
+          ctx.fillStyle = !tr.enabled
+            ? 'rgba(168, 174, 180, 0.25)'
+            : (isCur ? tr.color : (isHigh ? 'rgba(99, 120, 150, 0.36)' : 'rgba(99, 120, 150, 0.18)'));
+          ctx.strokeStyle = !tr.enabled ? 'rgba(168, 174, 180, 0.4)' : tr.color;
+          ctx.lineWidth = isCur ? 2 : 1.1;
           ctx.beginPath();
-          ctx.roundRect(bx, by, bw, bh, 7);
+          ctx.roundRect(x, by, bw, 20, 6);
           ctx.fill();
           ctx.stroke();
 
-          if (bw > 28) {
-            ctx.fillStyle = enabled ? '#FFFFFF' : '#8E959C';
-            ctx.font = '600 9.5px -apple-system, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(isHigh ? 'Acuta' : 'Grave', bx + bw * 0.5, by + bh * 0.5 + 3);
-          }
+          ctx.fillStyle = isCur ? '#FFFFFF' : (tr.enabled ? '#2A2F35' : '#A8AEB4');
+          ctx.font = '600 10px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${isHigh ? high : low}`, x + bw * 0.5, by + 10.5);
         }
+        ctx.textBaseline = 'alphabetic';
       });
 
-      // Evidenziazione colonna corrente durante la riproduzione
-      if (activeCol >= 0) {
-        const hlX = padL + activeCol * colW + 2;
-        ctx.strokeStyle = 'rgba(99, 120, 150, 0.48)';
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.roundRect(hlX, topL - 4, colW - 4, (topR + laneH) - topL + 8, 9);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
+      // Fascia inferiore: Percezione illusoria tipica (separazione "dove" vs "che cosa")
+      const percTop = h * 0.72;
+      const percH = h - percTop - 16;
+      ctx.fillStyle = '#2A2F35';
+      ctx.font = '600 10.5px -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(
+        deState.channel === 'both'
+          ? 'PERCEZIONE ILLUSORIA TIPICA (molti ascoltatori sentono le note fisse per lato)'
+          : 'ASCOLTO MONOCANALE — Senza il secondo orecchio si sente la reale alternanza Acuto ↔ Grave',
+        padL, percTop - 6
+      );
 
+      ctx.fillStyle = 'rgba(99, 120, 150, 0.08)';
+      ctx.strokeStyle = 'rgba(99, 120, 150, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(padL, percTop + 2, pw, Math.max(46, percH - 4), 12);
+      ctx.fill();
+      ctx.stroke();
+
+      const midY = percTop + Math.max(46, percH - 4) * 0.5 + 2;
+      if (deState.channel === 'both') {
+        const halfW = pw * 0.5;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#637896';
+        ctx.font = '600 12px -apple-system, sans-serif';
+        ctx.fillText(`Orecchio Sx: solo ${low} Hz (pulsante)`, padL + halfW * 0.5, midY - 4);
+        ctx.fillStyle = '#7C6A88';
+        ctx.fillText(`Orecchio Dx: solo ${high} Hz (pulsante)`, padL + halfW * 1.5, midY - 4);
+        ctx.fillStyle = '#626B74';
+        ctx.font = '10.5px -apple-system, sans-serif';
+        ctx.fillText('Prova «Solo canale Sx» o «Solo canale Dx» per smascherare l’illusione', padL + pw * 0.5, midY + 15);
+      } else {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#2A2F35';
+        ctx.font = '600 12px -apple-system, sans-serif';
+        ctx.fillText(`Canale ${deState.channel === 'L' ? 'Sx' : 'Dx'}: ${high} Hz ↔ ${low} Hz ↔ ${high} Hz ↔ ${low} Hz`, padL + pw * 0.5, midY + 4);
+      }
       ctx.restore();
     }
 
@@ -6539,17 +6875,15 @@
     document.querySelectorAll('#deOctaveGroup button').forEach(b => b.addEventListener('click', () => {
       deState.lowFreq = Number(b.dataset.low);
       deUpdateUI();
-      if (deState.playing) deutschStart();
     }));
     document.querySelectorAll('#deChannelGroup button').forEach(b => b.addEventListener('click', () => {
       deState.channel = b.dataset.ch;
       deUpdateUI();
-      deSyncChannelGains(false);
+      deSyncGains();
     }));
     document.getElementById('deBtnSwap').addEventListener('click', () => {
-      deState.swapped = !deState.swapped;
+      deState.swap = !deState.swap;
       deUpdateUI();
-      if (deState.playing) deutschStart();
     });
     document.getElementById('deRateSlider').addEventListener('input', e => {
       deState.rate = parseFloat(e.target.value);
@@ -6558,411 +6892,363 @@
     document.getElementById('deBtnRateReset').addEventListener('click', () => {
       deState.rate = 4.0;
       deUpdateUI();
-      if (deState.playing) deutschStart();
     });
     document.getElementById('deVolume').addEventListener('input', e => {
       deState.volume = parseFloat(e.target.value);
-      if (deState.playing && deMaster && sharedAudioCtx) {
-        deMaster.gain.setTargetAtTime(Math.max(0.0001, deState.volume * 0.55), sharedAudioCtx.currentTime, 0.02);
-      }
+      deSyncGains();
     });
 
     /* ==========================================================================
        10. MODULO 9 (ID 8): RESTAURO FONEMICO
        ========================================================================== */
+    const PH_PHRASES = [
+      { label: 'la mu[s]ica', defaultPos: 0.54, target: '[s]' },
+      { label: 'il si[l]enzio', defaultPos: 0.46, target: '[l]' },
+      { label: 'la pa[r]ola', defaultPos: 0.52, target: '[r]' }
+    ];
     const PH_GUIDE = {
       1: 'Ascolta prima con il "Buco di silenzio": l\'interruzione nel suono è nettissima e inequivocabile.',
-      2: 'Ora premi "Rumore bianco": il cervello sfrutta il contesto prima e dopo il taglio e ti fa percepire il fonema o la melodia come continui dietro il rumore!',
-      3: 'Con "Segmento isolato" togli il contesto e ascolti cosa c\'è davvero dentro il taglio: solo rumore bianco puro, senza alcuna traccia del suono originale.'
+      2: 'Ora lo stesso identico tratto cancellato è coperto dal rumore bianco: il cervello "ricostruisce" il suono mancante dietro al rumore.',
+      3: 'Isolando il solo segmento tagliato scopri la verità: il segnale originale è del tutto assente, c\'è solo rumore bianco.'
     };
 
-    const PH_PHRASES = [
-      {
-        label: 'la mu[s]ica',
-        dur: 1.55,
-        defaultCenter: 0.52,
-        segs: [
-          { t0: 0.05, t1: 0.20, type: 'v', f0: 148, f1: 360, f2: 1180 },
-          { t0: 0.20, t1: 0.38, type: 'v', f0: 162, f1: 720, f2: 1220 },
-          { t0: 0.42, t1: 0.56, type: 'v', f0: 174, f1: 310, f2: 880 },
-          { t0: 0.56, t1: 0.72, type: 'v', f0: 185, f1: 330, f2: 920 },
-          { t0: 0.72, t1: 0.88, type: 's', f0: 0,   f1: 5200, f2: 6400 },
-          { t0: 0.88, t1: 1.06, type: 'v', f0: 176, f1: 300, f2: 2250 },
-          { t0: 1.12, t1: 1.44, type: 'v', f0: 142, f1: 740, f2: 1250 }
-        ]
-      },
-      {
-        label: 'il si[l]enzio',
-        dur: 1.60,
-        defaultCenter: 0.48,
-        segs: [
-          { t0: 0.05, t1: 0.24, type: 'v', f0: 152, f1: 310, f2: 2200 },
-          { t0: 0.28, t1: 0.44, type: 's', f0: 0,   f1: 5000, f2: 6200 },
-          { t0: 0.44, t1: 0.62, type: 'v', f0: 172, f1: 310, f2: 2280 },
-          { t0: 0.62, t1: 0.82, type: 'v', f0: 178, f1: 360, f2: 1320 },
-          { t0: 0.82, t1: 1.08, type: 'v', f0: 168, f1: 530, f2: 1880 },
-          { t0: 1.12, t1: 1.24, type: 's', f0: 0,   f1: 4800, f2: 5800 },
-          { t0: 1.24, t1: 1.50, type: 'v', f0: 140, f1: 480, f2: 960 }
-        ]
-      },
-      {
-        label: 'la pa[r]ola',
-        dur: 1.55,
-        defaultCenter: 0.50,
-        segs: [
-          { t0: 0.05, t1: 0.20, type: 'v', f0: 150, f1: 360, f2: 1180 },
-          { t0: 0.20, t1: 0.40, type: 'v', f0: 160, f1: 720, f2: 1240 },
-          { t0: 0.46, t1: 0.66, type: 'v', f0: 176, f1: 740, f2: 1260 },
-          { t0: 0.66, t1: 0.84, type: 'v', f0: 182, f1: 430, f2: 1380 },
-          { t0: 0.84, t1: 1.12, type: 'v', f0: 168, f1: 490, f2: 920 },
-          { t0: 1.12, t1: 1.24, type: 'v', f0: 152, f1: 360, f2: 1180 },
-          { t0: 1.24, t1: 1.46, type: 'v', f0: 138, f1: 730, f2: 1220 }
-        ]
-      }
-    ];
-
     const phState = {
-      mode: 'speech',      // 'speech' | 'warren' | 'recorded'
+      mode: 'speech',      // 'speech' | 'warren'
       cutMode: 'noise',    // 'original' | 'silence' | 'noise'
       context: 'full',     // 'full' | 'isolated'
       phraseIdx: 0,
       gapMs: 130,
-      cutCenterFrac: 0.52,
+      gapPos: 0.54,        // posizione normalizzata [0.15..0.85]
       volume: 0.78,
       loop: false,
-      loopTimer: null,
       playing: false,
       playStartPerf: 0,
-      playDurMs: 1550,
-      dragging: false,
+      playDurMs: 1500,
+      playOffsetFrac: 0,
+      playSpanFrac: 1,
+      draggingGap: false,
       recording: false,
-      baseBuffer: null,
-      recordedBuffer: null,
-      peaks: []
+      recordedBuf: null
     };
 
-    let phActiveSource = null, phMasterGain = null, phRecorder = null, phRecStream = null;
     let phCanvasInfo = { w: 600, h: 320, ctx: document.getElementById('phonemicCanvas').getContext('2d') };
+    let phActiveSource = null, phLoopTimer = null, phCurrentBaseBuf = null;
+    let phWaveformPeaks = null;
 
-    /** Genera il buffer audio di base (parlato sintetico a formanti oppure glissando melodico di Warren) */
-    function phBuildBaseBuffer(ctx) {
-      if (phState.mode === 'recorded' && phState.recordedBuffer) {
-        return phState.recordedBuffer;
+    /** Genera il buffer audio di base (parlato sintetico a formanti o contorno continuo di Warren) */
+    function phBuildBaseBuffer() {
+      const ctx = getAudioContext();
+      if (phState.mode === 'speech' && phState.recordedBuf) {
+        phCurrentBaseBuf = phState.recordedBuf;
+        phComputePeaks(phCurrentBaseBuf);
+        return phCurrentBaseBuf;
       }
+
       const sr = ctx.sampleRate;
+      const dur = phState.mode === 'warren' ? 1.6 : 1.45;
+      const len = Math.floor(sr * dur);
+      const buf = ctx.createBuffer(1, len, sr);
+      const data = buf.getChannelData(0);
+
       if (phState.mode === 'warren') {
-        const dur = 1.65;
-        const len = Math.floor(sr * dur);
-        const buf = ctx.createBuffer(1, len, sr);
-        const data = buf.getChannelData(0);
-        let ph = 0;
+        // Contorno melodico continuo ascendente-discendente (illusione di continuità di Warren)
+        let phase = 0;
         for (let i = 0; i < len; i++) {
           const t = i / sr;
-          const frac = t / dur;
-          // Contorno melodico ascendente e discendente continuo (illusione di continuità di Warren)
-          const freq = 260 + 280 * Math.sin(frac * Math.PI);
-          ph += (2 * Math.PI * freq) / sr;
+          const u = t / dur;
+          const f = 240 + 260 * Math.sin(u * Math.PI);
+          phase += (2 * Math.PI * f) / sr;
           const env = Math.min(1, t / 0.04) * Math.min(1, (dur - t) / 0.05);
-          data[i] = env * (0.58 * Math.sin(ph) + 0.18 * Math.sin(ph * 2) + 0.06 * Math.sin(ph * 3));
+          data[i] = env * (0.48 * Math.sin(phase) + 0.22 * Math.sin(phase * 2) + 0.10 * Math.sin(phase * 3));
         }
-        return buf;
       } else {
-        const phr = PH_PHRASES[phState.phraseIdx] || PH_PHRASES[0];
-        const len = Math.floor(sr * phr.dur);
-        const buf = ctx.createBuffer(1, len, sr);
-        const data = buf.getChannelData(0);
-        let ph0 = 0, ph1 = 0, ph2 = 0;
+        // Parlato sintetico ritmato con inviluppo sillabico e formanti mobili
+        const profiles = [
+          { fBase: 145, mod: 36, sylls: [0.12, 0.34, 0.54, 0.72, 0.88] },
+          { fBase: 132, mod: 28, sylls: [0.14, 0.32, 0.46, 0.66, 0.84] },
+          { fBase: 156, mod: 42, sylls: [0.16, 0.36, 0.52, 0.74, 0.88] }
+        ];
+        const pr = profiles[phState.phraseIdx] || profiles[0];
+        let ph0 = 0, phF1 = 0, phF2 = 0;
         for (let i = 0; i < len; i++) {
           const t = i / sr;
-          let seg = null;
-          for (let s = 0; s < phr.segs.length; s++) {
-            if (t >= phr.segs[s].t0 && t <= phr.segs[s].t1) { seg = phr.segs[s]; break; }
+          const u = t / dur;
+          const f0 = pr.fBase + pr.mod * Math.sin(u * Math.PI * 1.4);
+          const f1 = 420 + 260 * Math.sin(u * Math.PI * 3.2 + phState.phraseIdx);
+          const f2 = 1350 + 520 * Math.cos(u * Math.PI * 2.7 + phState.phraseIdx);
+          ph0 += (2 * Math.PI * f0) / sr;
+          phF1 += (2 * Math.PI * f1) / sr;
+          phF2 += (2 * Math.PI * f2) / sr;
+
+          let syllEnv = 0.22;
+          for (let s = 0; s < pr.sylls.length; s++) {
+            const d = (u - pr.sylls[s]) / 0.085;
+            syllEnv += 0.62 * Math.exp(-0.5 * d * d);
           }
-          if (!seg) { data[i] = 0; continue; }
-          const loc = t - seg.t0;
-          const segDur = seg.t1 - seg.t0;
-          const env = Math.min(1, loc / 0.025) * Math.min(1, (segDur - loc) / 0.025);
-          if (seg.type === 's') {
-            // Fricativa /s/ ad alta frequenza
-            const n = (Math.random() * 2 - 1);
-            ph1 += (2 * Math.PI * seg.f1) / sr;
-            data[i] = env * 0.28 * n * (0.5 + 0.5 * Math.sin(ph1));
-          } else {
-            const vib = 1 + 0.012 * Math.sin(2 * Math.PI * 5.2 * t);
-            ph0 += (2 * Math.PI * seg.f0 * vib) / sr;
-            ph1 += (2 * Math.PI * seg.f1) / sr;
-            ph2 += (2 * Math.PI * seg.f2) / sr;
-            // Impulso glottidale morbido modulato sulle prime due formanti vocaliche
-            const glottis = 0.55 + 0.45 * Math.sin(ph0);
-            const sig = glottis * (0.52 * Math.sin(ph1) + 0.26 * Math.sin(ph2)) + 0.22 * Math.sin(ph0);
-            data[i] = env * sig * 0.72;
-          }
+          const edge = Math.min(1, t / 0.03) * Math.min(1, (dur - t) / 0.05);
+          const buzz = 0.45 * Math.sin(ph0) + 0.32 * Math.sin(phF1) + 0.20 * Math.sin(phF2);
+          data[i] = Math.max(-0.92, Math.min(0.92, edge * Math.min(1, syllEnv) * buzz * 0.75));
         }
-        return buf;
       }
+
+      phCurrentBaseBuf = buf;
+      phComputePeaks(buf);
+      return buf;
     }
 
     function phComputePeaks(buf) {
-      const ch = buf.getChannelData(0);
       const bins = 180;
-      const step = Math.max(1, Math.floor(ch.length / bins));
+      const src = buf.getChannelData(0);
+      const step = Math.max(1, Math.floor(src.length / bins));
       const peaks = new Float32Array(bins);
-      let maxV = 0.001;
       for (let b = 0; b < bins; b++) {
-        let m = 0;
+        let maxV = 0;
         const start = b * step;
-        const end = Math.min(ch.length, start + step);
+        const end = Math.min(src.length, start + step);
         for (let i = start; i < end; i++) {
-          const a = Math.abs(ch[i]);
-          if (a > m) m = a;
+          const a = Math.abs(src[i]);
+          if (a > maxV) maxV = a;
         }
-        peaks[b] = m;
-        if (m > maxV) maxV = m;
+        peaks[b] = maxV;
       }
-      for (let b = 0; b < bins; b++) peaks[b] /= maxV;
-      phState.peaks = peaks;
+      phWaveformPeaks = peaks;
     }
 
-    function phEnsureBuffer() {
-      const ctx = getAudioContext();
-      phState.baseBuffer = phBuildBaseBuffer(ctx);
-      phComputePeaks(phState.baseBuffer);
-      return phState.baseBuffer;
-    }
-
-    function phStopPlaybackOnly() {
+    function phonemicStop() {
+      phState.loop = false;
+      phState.playing = false;
+      clearTimeout(phLoopTimer);
+      phLoopTimer = null;
       if (phActiveSource) {
-        try { phActiveSource.stop(); } catch (e) {}
-        try { phActiveSource.disconnect(); } catch (e) {}
+        try { phActiveSource.onended = null; phActiveSource.stop(); phActiveSource.disconnect(); } catch (e) {}
         phActiveSource = null;
       }
-      phState.playing = false;
+      const lb = document.getElementById('phBtnLoop');
+      if (lb) {
+        lb.classList.remove('on');
+        lb.setAttribute('aria-pressed', 'false');
+      }
     }
 
-    function phonemicPlay() {
-      phStopPlaybackOnly();
+    function phPlayOnce() {
+      if (phActiveSource) {
+        try { phActiveSource.onended = null; phActiveSource.stop(); phActiveSource.disconnect(); } catch (e) {}
+        phActiveSource = null;
+      }
+      clearTimeout(phLoopTimer);
+      phLoopTimer = null;
+
       const ctx = getAudioContext();
-      const base = phEnsureBuffer();
+      const base = phBuildBaseBuffer();
       const sr = base.sampleRate;
       const srcData = base.getChannelData(0);
       const totalLen = srcData.length;
 
-      const gapSamples = Math.min(Math.floor((phState.gapMs / 1000) * sr), Math.floor(totalLen * 0.6));
-      const centerSample = Math.floor(phState.cutCenterFrac * totalLen);
-      const gapStart = Math.max(0, Math.min(totalLen - gapSamples, centerSample - Math.floor(gapSamples / 2)));
-      const gapEnd = gapStart + gapSamples;
+      const gapLen = Math.floor((phState.gapMs / 1000) * sr);
+      const centerIdx = Math.floor(phState.gapPos * totalLen);
+      const gStart = Math.max(0, Math.min(totalLen - gapLen, centerIdx - Math.floor(gapLen / 2)));
+      const gEnd = Math.min(totalLen, gStart + gapLen);
+      const fade = Math.min(Math.floor(sr * 0.005), Math.floor(gapLen / 4));
 
-      // Costruisce il buffer effettivo in base a Contesto (Frase intera vs Segmento isolato) e Stato taglio
-      const isIso = phState.context === 'isolated';
-      const outLen = isIso ? Math.max(1, gapSamples) : totalLen;
-      const outBuf = ctx.createBuffer(1, outLen, sr);
-      const out = outBuf.getChannelData(0);
-      const fadeSamples = Math.min(Math.floor(0.006 * sr), Math.floor(gapSamples / 4));
+      // Crea buffer elaborato con il taglio (originale, silenzio o rumore bianco)
+      const outStart = phState.context === 'isolated' ? gStart : 0;
+      const outEnd = phState.context === 'isolated' ? gEnd : totalLen;
+      const outLen = Math.max(64, outEnd - outStart);
+      const playBuf = ctx.createBuffer(1, outLen, sr);
+      const out = playBuf.getChannelData(0);
 
       for (let i = 0; i < outLen; i++) {
-        const srcIdx = isIso ? (gapStart + i) : i;
-        const inGap = srcIdx >= gapStart && srcIdx < gapEnd;
+        const origIdx = outStart + i;
+        const inGap = origIdx >= gStart && origIdx < gEnd;
         if (!inGap || phState.cutMode === 'original') {
-          out[i] = srcData[srcIdx] || 0;
+          out[i] = srcData[origIdx] || 0;
         } else if (phState.cutMode === 'silence') {
-          out[i] = 0;
+          let w = 0;
+          if (origIdx - gStart < fade) w = 1 - (origIdx - gStart) / fade;
+          else if (gEnd - origIdx < fade) w = 1 - (gEnd - origIdx) / fade;
+          out[i] = (srcData[origIdx] || 0) * w;
         } else {
-          // Rumore bianco mascherante leggermente più energico del segnale (come nell'esperimento di Warren)
-          const dStart = srcIdx - gapStart;
-          const dEnd = gapEnd - 1 - srcIdx;
-          const edge = Math.min(1, dStart / Math.max(1, fadeSamples), dEnd / Math.max(1, fadeSamples));
-          out[i] = (Math.random() * 2 - 1) * 0.62 * edge;
+          // Rumore bianco di mascheramento leggermente più intenso del parlato
+          out[i] = (Math.random() * 2 - 1) * 0.56;
         }
       }
 
-      if (!phMasterGain) {
-        phMasterGain = ctx.createGain();
-        phMasterGain.connect(ctx.destination);
-      }
-      phMasterGain.gain.setTargetAtTime(phState.volume * 0.72, ctx.currentTime, 0.015);
-
       const src = ctx.createBufferSource();
-      src.buffer = outBuf;
-      src.connect(phMasterGain);
+      const gain = ctx.createGain();
+      src.buffer = playBuf;
+      gain.gain.setValueAtTime(phState.volume, ctx.currentTime);
+      src.connect(gain);
+      gain.connect(ctx.destination);
+
       phActiveSource = src;
       phState.playing = true;
       phState.playStartPerf = performance.now();
-      phState.playDurMs = outBuf.duration * 1000;
+      phState.playDurMs = (outLen / sr) * 1000;
+      phState.playOffsetFrac = outStart / totalLen;
+      phState.playSpanFrac = outLen / totalLen;
 
       src.onended = () => {
         if (phActiveSource === src) {
           phActiveSource = null;
           phState.playing = false;
+          if (phState.loop && currentView === 'phonemic') {
+            phLoopTimer = setTimeout(() => {
+              if (phState.loop && currentView === 'phonemic') phPlayOnce();
+            }, 380);
+          }
         }
       };
+
       src.start();
     }
 
-    function phonemicStop() {
-      phState.loop = false;
-      clearInterval(phState.loopTimer);
-      phState.loopTimer = null;
-      phStopPlaybackOnly();
-      if (phRecorder && phRecorder.state === 'recording') {
-        try { phRecorder.stop(); } catch (e) {}
-      }
-      if (phRecStream) {
-        phRecStream.getTracks().forEach(tr => tr.stop());
-        phRecStream = null;
-      }
-      phState.recording = false;
-      const lb = document.getElementById('phBtnLoop');
-      if (lb) { lb.classList.remove('on'); lb.setAttribute('aria-pressed', 'false'); }
-      const rb = document.getElementById('phBtnRecord');
-      if (rb) rb.textContent = '● Registra voce (2s)';
-    }
-
     function phUpdateUI() {
+      document.querySelectorAll('#phModeGroup button').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === phState.mode);
+      });
+      document.querySelectorAll('#phCutModeGroup button').forEach(b => {
+        b.classList.toggle('active', b.dataset.cut === phState.cutMode);
+      });
+      document.querySelectorAll('#phContextGroup button').forEach(b => {
+        b.classList.toggle('active', b.dataset.ctx === phState.context);
+      });
+      document.querySelectorAll('#phPhraseGroup button').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.phrase) === phState.phraseIdx && !phState.recordedBuf);
+      });
+      document.getElementById('phPhraseWrap').style.display = phState.mode === 'speech' ? 'flex' : 'none';
       document.getElementById('phGapVal').textContent = `${phState.gapMs} ms`;
       document.getElementById('phGapSlider').value = phState.gapMs;
-      document.getElementById('phPhraseWrap').style.display = phState.mode === 'speech' ? 'flex' : 'none';
-
-      document.querySelectorAll('#phModeGroup button').forEach(b => b.classList.toggle('active', b.dataset.mode === phState.mode));
-      document.querySelectorAll('#phCutModeGroup button').forEach(b => b.classList.toggle('active', b.dataset.cut === phState.cutMode));
-      document.querySelectorAll('#phContextGroup button').forEach(b => b.classList.toggle('active', b.dataset.ctx === phState.context));
-      document.querySelectorAll('#phPhraseGroup button').forEach(b => b.classList.toggle('active', Number(b.dataset.phrase) === phState.phraseIdx));
     }
 
-    function phDraw(tNow) {
+    function phonemicDraw(tNow) {
       const { w, h, ctx } = phCanvasInfo;
       ctx.clearRect(0, 0, w, h);
 
-      const padL = 24, padR = 24, padT = 36, padB = 34;
+      const padL = 24, padR = 24, padT = 34, padB = 34;
       const pw = w - padL - padR;
       const ph = h - padT - padB;
       const midY = padT + ph * 0.5;
-      const durSec = phState.baseBuffer ? phState.baseBuffer.duration : 1.55;
-      const gapFrac = Math.min(0.6, (phState.gapMs / 1000) / Math.max(0.2, durSec));
-      const cutLeft = Math.max(0, Math.min(1 - gapFrac, phState.cutCenterFrac - gapFrac * 0.5));
-      const cutRight = cutLeft + gapFrac;
+      const totalDurMs = phCurrentBaseBuf ? (phCurrentBaseBuf.duration * 1000) : (phState.mode === 'warren' ? 1600 : 1450);
+
+      const gapFrac = Math.min(0.45, phState.gapMs / totalDurMs);
+      const gStartF = Math.max(0.02, Math.min(0.98 - gapFrac, phState.gapPos - gapFrac * 0.5));
+      const gEndF = gStartF + gapFrac;
+      const gx1 = padL + gStartF * pw;
+      const gx2 = padL + gEndF * pw;
 
       ctx.save();
+      // Asse centrale
+      ctx.strokeStyle = 'rgba(213, 207, 196, 0.7)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, midY); ctx.lineTo(padL + pw, midY); ctx.stroke();
 
-      // Sfondo traccia forma d'onda
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.strokeStyle = 'rgba(213, 207, 196, 0.85)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.roundRect(padL, padT, pw, ph, 14); ctx.fill(); ctx.stroke();
-
-      // Intestazione stato
+      // Etichetta superiore
       ctx.fillStyle = '#626B74';
       ctx.font = '600 10.5px -apple-system, sans-serif';
       ctx.textAlign = 'left';
-      const srcName = phState.mode === 'recorded'
-        ? 'VOCE REGISTRATA (2 s)'
-        : (phState.mode === 'warren'
-            ? 'CONTINUITÀ MELODICA DI WARREN'
-            : `PARLATO SINTETICO · "${PH_PHRASES[phState.phraseIdx].label}"`);
-      ctx.fillText(srcName, padL, 22);
+      const srcTitle = phState.mode === 'warren'
+        ? 'CONTORNO MELODICO CONTINUO (Warren)'
+        : (phState.recordedBuf ? 'VOCE REGISTRATA (2s)' : `PARLATO SINTETICO · "${PH_PHRASES[phState.phraseIdx].label}"`);
+      ctx.fillText(srcTitle, padL, 20);
 
-      // Asse centrale
-      ctx.strokeStyle = 'rgba(213, 207, 196, 0.55)';
-      ctx.beginPath(); ctx.moveTo(padL + 8, midY); ctx.lineTo(padL + pw - 8, midY); ctx.stroke();
-
-      // Forma d'onda (barre simmetriche)
-      const peaks = phState.peaks;
-      const bins = peaks.length || 120;
-      const barStep = (pw - 16) / bins;
-      for (let i = 0; i < bins; i++) {
-        const frac = i / bins;
-        const inCut = frac >= cutLeft && frac <= cutRight;
-        const x = padL + 8 + i * barStep;
-        let amp = peaks.length ? peaks[i] : (0.25 + 0.5 * Math.abs(Math.sin(frac * Math.PI * 5)));
-
-        if (phState.context === 'isolated' && !inCut) {
-          ctx.fillStyle = 'rgba(142, 149, 156, 0.16)';
-        } else if (inCut && phState.cutMode === 'silence') {
-          amp = 0.02;
-          ctx.fillStyle = 'rgba(176, 114, 94, 0.45)';
-        } else if (inCut && phState.cutMode === 'noise') {
-          amp = 0.45 + 0.45 * Math.abs(Math.sin(i * 19.7 + (phState.playing ? tNow * 0.04 : 0)));
-          ctx.fillStyle = 'rgba(124, 130, 102, 0.85)';
+      // Forma d'onda (campioni reali o profilo sintetico di anteprima)
+      const bars = 140;
+      const barW = pw / bars;
+      for (let i = 0; i < bars; i++) {
+        const f = i / bars;
+        const x = padL + f * pw;
+        const inGap = f >= gStartF && f <= gEndF;
+        let amp;
+        if (phWaveformPeaks) {
+          const idx = Math.min(phWaveformPeaks.length - 1, Math.floor(f * phWaveformPeaks.length));
+          amp = phWaveformPeaks[idx];
         } else {
-          ctx.fillStyle = 'rgba(124, 130, 102, 0.52)';
+          amp = phState.mode === 'warren'
+            ? (0.45 + 0.3 * Math.sin(f * Math.PI))
+            : (0.2 + 0.55 * Math.abs(Math.sin(f * Math.PI * 5 + phState.phraseIdx)));
         }
 
-        const bh = Math.max(2, amp * ph * 0.40);
-        ctx.fillRect(x, midY - bh, Math.max(1.6, barStep * 0.68), bh * 2);
+        const dimmedOut = phState.context === 'isolated' && !inGap;
+        if (inGap && phState.cutMode === 'silence') {
+          amp = 0.02;
+        } else if (inGap && phState.cutMode === 'noise') {
+          amp = 0.48 + 0.35 * Math.abs(Math.sin(i * 19.7 + (tNow * 0.01)));
+        }
+
+        const bh = Math.max(3, amp * ph * 0.85);
+        if (inGap && phState.cutMode === 'noise') {
+          ctx.fillStyle = 'rgba(176, 114, 94, 0.78)';
+        } else if (inGap && phState.cutMode === 'silence') {
+          ctx.fillStyle = 'rgba(142, 149, 156, 0.35)';
+        } else {
+          ctx.fillStyle = dimmedOut ? 'rgba(124, 130, 102, 0.22)' : 'rgba(124, 130, 102, 0.78)';
+        }
+        ctx.fillRect(x, midY - bh * 0.5, Math.max(1.5, barW - 1.2), bh);
       }
 
       // Finestra di taglio trascinabile
-      const gx = padL + cutLeft * pw;
-      const gw = Math.max(14, (cutRight - cutLeft) * pw);
-      const cutCol = phState.cutMode === 'silence'
-        ? '#B0725E'
-        : (phState.cutMode === 'noise' ? '#7C8266' : '#5B7083');
-      ctx.fillStyle = phState.cutMode === 'silence'
-        ? 'rgba(176, 114, 94, 0.14)'
-        : (phState.cutMode === 'noise' ? 'rgba(124, 130, 102, 0.16)' : 'rgba(91, 112, 131, 0.10)');
-      ctx.strokeStyle = cutCol;
+      const boxCol = phState.cutMode === 'noise'
+        ? 'rgba(176, 114, 94, 0.16)'
+        : (phState.cutMode === 'silence' ? 'rgba(42, 47, 53, 0.10)' : 'rgba(124, 130, 102, 0.12)');
+      const borderCol = phState.cutMode === 'noise' ? '#B0725E' : '#7C8266';
+      ctx.fillStyle = boxCol;
+      ctx.fillRect(gx1, padT, gx2 - gx1, ph);
+      ctx.strokeStyle = borderCol;
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(gx, padT + 4, gw, ph - 8, 8); ctx.fill(); ctx.stroke();
+      ctx.strokeRect(gx1, padT, gx2 - gx1, ph);
 
-      // Etichetta sulla finestra di taglio
-      const cutLbl = phState.cutMode === 'silence'
-        ? `Silenzio (${phState.gapMs} ms)`
-        : (phState.cutMode === 'noise' ? `Rumore (${phState.gapMs} ms)` : `Finestra (${phState.gapMs} ms)`);
-      ctx.fillStyle = cutCol;
+      ctx.fillStyle = borderCol;
       ctx.font = '600 10.5px -apple-system, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(cutLbl, Math.max(padL + 60, Math.min(padL + pw - 60, gx + gw * 0.5)), padT + ph + 19);
+      const cutLabel = phState.cutMode === 'noise'
+        ? `Rumore (${phState.gapMs} ms)`
+        : (phState.cutMode === 'silence' ? `Silenzio (${phState.gapMs} ms)` : `Originale (${phState.gapMs} ms)`);
+      ctx.fillText(cutLabel, (gx1 + gx2) * 0.5, padT + ph + 19);
 
       // Testina di riproduzione animata
       if (phState.playing) {
-        const prog = Math.min(1, (tNow - phState.playStartPerf) / Math.max(1, phState.playDurMs));
-        const px = phState.context === 'isolated'
-          ? (gx + prog * gw)
-          : (padL + prog * pw);
+        const p = Math.min(1, (tNow - phState.playStartPerf) / Math.max(1, phState.playDurMs));
+        const px = padL + (phState.playOffsetFrac + p * phState.playSpanFrac) * pw;
         ctx.strokeStyle = '#2A2F35';
         ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(px, padT + 2); ctx.lineTo(px, padT + ph - 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(px, padT - 4); ctx.lineTo(px, padT + ph + 4); ctx.stroke();
       }
-
       ctx.restore();
     }
 
-    document.getElementById('phBtnPlay').addEventListener('click', () => phonemicPlay());
+    document.getElementById('phBtnPlay').addEventListener('click', () => phPlayOnce());
     document.getElementById('phBtnLoop').addEventListener('click', e => {
       phState.loop = !phState.loop;
       e.currentTarget.classList.toggle('on', phState.loop);
       e.currentTarget.setAttribute('aria-pressed', String(phState.loop));
-      clearInterval(phState.loopTimer);
-      if (phState.loop) {
-        phonemicPlay();
-        phState.loopTimer = setInterval(() => {
-          if (phState.loop && currentView === 'phonemic') phonemicPlay();
-        }, 2000);
-      }
+      if (phState.loop) phPlayOnce();
+      else { clearTimeout(phLoopTimer); phLoopTimer = null; }
     });
     document.querySelectorAll('#phModeGroup button').forEach(b => b.addEventListener('click', () => {
       phState.mode = b.dataset.mode;
-      phState.cutCenterFrac = phState.mode === 'speech' ? PH_PHRASES[phState.phraseIdx].defaultCenter : 0.50;
+      phCurrentBaseBuf = null;
+      phWaveformPeaks = null;
       phUpdateUI();
-      if (sharedAudioCtx) phEnsureBuffer();
-      phonemicPlay();
+      if (sharedAudioCtx) phBuildBaseBuffer();
     }));
     document.querySelectorAll('#phCutModeGroup button').forEach(b => b.addEventListener('click', () => {
       phState.cutMode = b.dataset.cut;
       phUpdateUI();
-      phonemicPlay();
+      phPlayOnce();
     }));
     document.querySelectorAll('#phContextGroup button').forEach(b => b.addEventListener('click', () => {
       phState.context = b.dataset.ctx;
       phUpdateUI();
-      phonemicPlay();
+      phPlayOnce();
     }));
     document.querySelectorAll('#phPhraseGroup button').forEach(b => b.addEventListener('click', () => {
       phState.phraseIdx = Number(b.dataset.phrase);
-      phState.mode = 'speech';
-      phState.cutCenterFrac = PH_PHRASES[phState.phraseIdx].defaultCenter;
+      phState.recordedBuf = null;
+      phState.gapPos = PH_PHRASES[phState.phraseIdx].defaultPos;
+      phCurrentBaseBuf = null;
+      phWaveformPeaks = null;
       phUpdateUI();
-      if (sharedAudioCtx) phEnsureBuffer();
-      phonemicPlay();
+      phPlayOnce();
     }));
     document.getElementById('phGapSlider').addEventListener('input', e => {
       phState.gapMs = Number(e.target.value);
@@ -6970,146 +7256,136 @@
     });
     document.getElementById('phVolume').addEventListener('input', e => {
       phState.volume = parseFloat(e.target.value);
-      if (phMasterGain && sharedAudioCtx) phMasterGain.gain.setTargetAtTime(phState.volume * 0.72, sharedAudioCtx.currentTime, 0.02);
-    });
-    document.getElementById('phBtnRecord').addEventListener('click', async () => {
-      if (phState.recording) return;
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('Microfono non disponibile in questo browser');
-        return;
-      }
-      const btn = document.getElementById('phBtnRecord');
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        phRecStream = stream;
-        phState.recording = true;
-        btn.textContent = '● Registrazione (2s)...';
-        const chunks = [];
-        phRecorder = new MediaRecorder(stream);
-        phRecorder.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
-        phRecorder.onstop = async () => {
-          stream.getTracks().forEach(tr => tr.stop());
-          phRecStream = null;
-          phState.recording = false;
-          btn.textContent = '● Registra voce (2s)';
-          try {
-            const blob = new Blob(chunks);
-            const arr = await blob.arrayBuffer();
-            const ctx = getAudioContext();
-            phState.recordedBuffer = await ctx.decodeAudioData(arr);
-            phState.mode = 'recorded';
-            phState.cutCenterFrac = 0.5;
-            phEnsureBuffer();
-            phUpdateUI();
-            phonemicPlay();
-            showToast('Voce registrata! Ora sposta la finestra di taglio');
-          } catch (err) {
-            showToast('Impossibile decodificare la registrazione');
-          }
-        };
-        phRecorder.start();
-        setTimeout(() => {
-          if (phRecorder && phRecorder.state === 'recording') phRecorder.stop();
-        }, 2000);
-      } catch (err) {
-        showToast('Accesso al microfono negato o non disponibile');
-      }
     });
     document.querySelectorAll('#phGuidePills button').forEach(b => b.addEventListener('click', () => {
       const step = Number(b.dataset.step);
-      document.querySelectorAll('#phGuidePills button').forEach(x => x.classList.remove('active'));
-      b.classList.add('active');
+      document.querySelectorAll('#phGuidePills button').forEach(x => x.classList.toggle('active', Number(x.dataset.step) === step));
       document.getElementById('phGuideCaption').textContent = PH_GUIDE[step] || '';
       if (step === 1) { phState.cutMode = 'silence'; phState.context = 'full'; }
       else if (step === 2) { phState.cutMode = 'noise'; phState.context = 'full'; }
       else if (step === 3) { phState.cutMode = 'noise'; phState.context = 'isolated'; }
       phUpdateUI();
-      phonemicPlay();
+      phPlayOnce();
     }));
 
+    document.getElementById('phBtnRecord').addEventListener('click', async () => {
+      if (phState.recording) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        showToast('Registrazione microfono non disponibile in questo browser');
+        return;
+      }
+      const btn = document.getElementById('phBtnRecord');
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        phState.recording = true;
+        btn.textContent = '● Registrazione (2s)...';
+        const chunks = [];
+        const rec = new MediaRecorder(stream);
+        rec.ondataavailable = ev => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+        rec.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          phState.recording = false;
+          btn.textContent = '● Registra voce (2s)';
+          try {
+            const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+            const arr = await blob.arrayBuffer();
+            const ctx = getAudioContext();
+            phState.recordedBuf = await ctx.decodeAudioData(arr);
+            phState.mode = 'speech';
+            phState.gapPos = 0.5;
+            phBuildBaseBuffer();
+            phUpdateUI();
+            phPlayOnce();
+          } catch (err) {
+            showToast('Impossibile decodificare la registrazione');
+          }
+        };
+        rec.start();
+        setTimeout(() => { if (rec.state === 'recording') rec.stop(); }, 2000);
+      } catch (err) {
+        phState.recording = false;
+        btn.textContent = '● Registra voce (2s)';
+        showToast('Accesso al microfono negato o bloccato');
+      }
+    });
+
     const phWrap = document.getElementById('phonemicCanvasWrap');
-    const phSetCenterFromClientX = (clientX) => {
+    const phUpdateGapPos = (e) => {
       const r = phWrap.getBoundingClientRect();
-      const padL = 24, padR = 24;
-      const frac = (clientX - r.left - padL) / Math.max(40, r.width - padL - padR);
-      phState.cutCenterFrac = Math.max(0.10, Math.min(0.90, frac));
+      const f = (e.clientX - r.left - 24) / Math.max(100, r.width - 48);
+      phState.gapPos = Math.max(0.12, Math.min(0.88, f));
     };
     phWrap.addEventListener('pointerdown', e => {
       phWrap.setPointerCapture(e.pointerId);
-      phState.dragging = true;
-      phSetCenterFromClientX(e.clientX);
+      phState.draggingGap = true;
+      phUpdateGapPos(e);
     });
     phWrap.addEventListener('pointermove', e => {
-      if (!phState.dragging) return;
-      phSetCenterFromClientX(e.clientX);
+      if (!phState.draggingGap) return;
+      phUpdateGapPos(e);
     });
     phWrap.addEventListener('pointerup', () => {
-      if (!phState.dragging) return;
-      phState.dragging = false;
-      phonemicPlay();
+      if (!phState.draggingGap) return;
+      phState.draggingGap = false;
+      phPlayOnce();
     });
-    phWrap.addEventListener('pointercancel', () => { phState.dragging = false; });
+    phWrap.addEventListener('pointercancel', () => {
+      phState.draggingGap = false;
+    });
 
     /* ==========================================================================
        11. MODULO 10 (ID 10): BATTIMENTI
        ========================================================================== */
     const beState = {
       playing: false,
-      f1: 440,
+      f1: 440.0,
       offset: 4.0,
-      showComp: true,
+      secretOffset: 0,
       challenge: false,
-      challengeTargetOffset: 0,
+      showComp: true,
       volume: 0.58
     };
 
-    let beReady = false, beMaster = null;
-    let beOsc1 = null, beOsc2 = null;
+    let beReady = false, beOsc1 = null, beOsc2 = null, beGain1 = null, beGain2 = null, beMaster = null;
     let beCanvasInfo = { w: 600, h: 320, ctx: document.getElementById('beatsCanvas').getContext('2d') };
 
     function beEffectiveF2() {
-      return beState.f1 + (beState.offset - (beState.challenge ? beState.challengeTargetOffset : 0));
+      return beState.f1 + beState.offset + (beState.challenge ? beState.secretOffset : 0);
     }
 
     function beInitAudio() {
       if (beReady) return;
       const ctx = getAudioContext();
       const t0 = ctx.currentTime + 0.015;
-
       beMaster = ctx.createGain();
       beMaster.gain.setValueAtTime(0, ctx.currentTime);
       beMaster.connect(ctx.destination);
 
-      const g1 = ctx.createGain(), g2 = ctx.createGain();
-      g1.gain.value = 0.42;
-      g2.gain.value = 0.42;
-      g1.connect(beMaster);
-      g2.connect(beMaster);
-
       beOsc1 = ctx.createOscillator();
       beOsc2 = ctx.createOscillator();
+      beGain1 = ctx.createGain();
+      beGain2 = ctx.createGain();
       beOsc1.type = 'sine';
       beOsc2.type = 'sine';
       beOsc1.frequency.setValueAtTime(beState.f1, t0);
       beOsc2.frequency.setValueAtTime(beEffectiveF2(), t0);
-      beOsc1.connect(g1);
-      beOsc2.connect(g2);
+      beGain1.gain.setValueAtTime(0.38, t0);
+      beGain2.gain.setValueAtTime(0.38, t0);
 
-      beOsc1.start(t0); beOsc2.start(t0);
+      beOsc1.connect(beGain1); beGain1.connect(beMaster);
+      beOsc2.connect(beGain2); beGain2.connect(beMaster);
+      beOsc1.start(t0);
+      beOsc2.start(t0);
       beReady = true;
     }
 
     function beSyncAudio() {
       if (!beReady || !sharedAudioCtx) return;
       const ct = sharedAudioCtx.currentTime;
-      const f1 = beState.f1;
-      const f2 = beEffectiveF2();
-
-      beOsc1.frequency.setTargetAtTime(f1, ct, 0.015);
-      beOsc2.frequency.setTargetAtTime(f2, ct, 0.015);
-
+      beOsc1.frequency.setTargetAtTime(beState.f1, ct, 0.015);
+      beOsc2.frequency.setTargetAtTime(beEffectiveF2(), ct, 0.015);
       beMaster.gain.cancelScheduledValues(ct);
-      beMaster.gain.setTargetAtTime(beState.playing ? beState.volume * 0.55 : 0, ct, 0.025);
+      beMaster.gain.setTargetAtTime(beState.playing ? beState.volume * 0.55 : 0, ct, 0.03);
     }
 
     function beatsStart() {
@@ -7131,43 +7407,26 @@
     }
 
     function beUpdateUI() {
-      const f1 = beState.f1;
       const f2 = beEffectiveF2();
-      const diff = Math.abs(f2 - f1);
-      const periodStr = diff < 0.05 ? '∞ (Unisono)' : `${(1 / diff).toFixed(2)} s`;
+      const diff = Math.abs(f2 - beState.f1);
+      const periodTxt = diff > 0.05 ? `T = ${(1 / diff).toFixed(2)} s` : 'unisono';
 
-      const f1Wrap = document.getElementById('beF1Wrap');
-      const f1Slider = document.getElementById('beF1Slider');
-      const f2Slider = document.getElementById('beF2Offset');
+      document.getElementById('beF1Val').textContent = `${beState.f1.toFixed(1)} Hz`;
+      document.getElementById('beF1Slider').value = beState.f1;
+      document.getElementById('beF1Slider').style.display = beState.challenge ? 'none' : 'block';
+      document.getElementById('beF1Wrap').style.maxWidth = beState.challenge ? '115px' : '240px';
+      document.getElementById('beF1Wrap').style.minWidth = beState.challenge ? 'auto' : '150px';
+      document.getElementById('beF1Wrap').style.flex = beState.challenge ? '0 0 auto' : '1';
 
-      document.getElementById('beF1Val').textContent = `${f1.toFixed(1)} Hz`;
-      f1Slider.value = f1;
+      const offSlider = document.getElementById('beF2Offset');
+      offSlider.min = beState.challenge ? '-15' : '-20';
+      offSlider.max = beState.challenge ? '15' : '20';
+      offSlider.value = beState.offset.toFixed(1);
 
-      // In modalità Sfida nasconde lo slider di f1 e lascia solo "f1 = ... Hz" dando tutta la larghezza al cursore f2
-      f1Slider.style.display = beState.challenge ? 'none' : '';
-      f1Wrap.style.flex = beState.challenge ? '0 0 auto' : '';
-      f1Wrap.style.minWidth = beState.challenge ? 'auto' : '';
-      f1Wrap.style.maxWidth = beState.challenge ? 'none' : '240px';
-
-      // Riduce l'escursione a ±15 Hz durante la sfida per una precisione di trascinamento molto più alta
-      const limit = beState.challenge ? 15 : 20;
-      f2Slider.min = String(-limit);
-      f2Slider.max = String(limit);
-      beState.offset = Math.max(-limit, Math.min(limit, beState.offset));
-      f2Slider.value = beState.offset;
-
-      if (beState.challenge) {
-        document.getElementById('beF2Val').textContent = '??? Hz';
-        document.getElementById('beLiveReadout').textContent = `f1 = ${f1.toFixed(1)} Hz • f2 nascosta • Azzera i battimenti a orecchio`;
-      } else {
-        document.getElementById('beF2Val').textContent = `${f2.toFixed(1)} Hz`;
-        document.getElementById('beLiveReadout').textContent =
-          `f1: ${f1.toFixed(1)} Hz • f2: ${f2.toFixed(1)} Hz • Battimento: ${diff.toFixed(1)} Hz (T = ${periodStr})`;
-      }
-
-      const compBtn = document.getElementById('beBtnShowComp');
-      compBtn.classList.toggle('on', beState.showComp);
-      compBtn.setAttribute('aria-pressed', String(beState.showComp));
+      document.getElementById('beF2Val').textContent = beState.challenge ? '??? Hz' : `${f2.toFixed(1)} Hz`;
+      document.getElementById('beLiveReadout').textContent = beState.challenge
+        ? `Sfida accordatura • f1 = ${beState.f1.toFixed(1)} Hz • Ascolta i battimenti fino a farli scomparire`
+        : `f1: ${beState.f1.toFixed(1)} Hz • f2: ${f2.toFixed(1)} Hz • Battimento: ${diff.toFixed(1)} Hz (${periodTxt})`;
 
       const chBtn = document.getElementById('beBtnChallenge');
       chBtn.classList.toggle('on', beState.challenge);
@@ -7176,8 +7435,12 @@
       document.getElementById('beBtnVerify').style.display = beState.challenge ? 'inline-flex' : 'none';
       document.getElementById('bePresetsRow').style.display = beState.challenge ? 'none' : 'flex';
 
+      const compBtn = document.getElementById('beBtnShowComp');
+      compBtn.classList.toggle('on', beState.showComp);
+      compBtn.setAttribute('aria-pressed', String(beState.showComp));
+
       document.querySelectorAll('#bePresetsRow button[data-diff]').forEach(b => {
-        b.classList.toggle('active', !beState.challenge && Math.abs(parseFloat(b.dataset.diff) - diff) < 0.05);
+        b.classList.toggle('active', Math.abs(parseFloat(b.dataset.diff) - Math.abs(beState.offset)) < 0.05 && !beState.challenge);
       });
     }
 
@@ -7185,128 +7448,131 @@
       const { w, h, ctx } = beCanvasInfo;
       ctx.clearRect(0, 0, w, h);
 
-      const t = beState.playing ? (tNow * 0.001) : 0;
-      const f1 = beState.f1;
-      const f2 = beEffectiveF2();
-      const diff = Math.abs(f2 - f1);
       const padL = 24, padR = 24;
       const pw = w - padL - padR;
+      const t = beState.playing ? (tNow * 0.001) : 0;
+      const f2 = beEffectiveF2();
+      const diff = Math.abs(f2 - beState.f1);
+      const beatVal = 0.5 + 0.5 * Math.cos(2 * Math.PI * diff * t);
 
-      if (beState.playing && diff > 0.1) {
-        const bp = 0.5 + 0.5 * Math.cos(2 * Math.PI * diff * t);
-        document.documentElement.style.setProperty('--ambient-pulse', (bp * 0.85).toFixed(3));
+      if (beState.playing && diff > 0.05) {
+        document.documentElement.style.setProperty('--ambient-pulse', (beatVal * 0.85).toFixed(3));
+      } else {
+        document.documentElement.style.setProperty('--ambient-pulse', '0');
       }
 
       ctx.save();
-
-      // In modalità Sfida, oscura l'inviluppo esatto dell'oscilloscopio per non dare indizi visivi
       if (beState.challenge) {
-        const midY = h * 0.5;
-        ctx.strokeStyle = 'rgba(213, 207, 196, 0.7)';
-        ctx.beginPath(); ctx.moveTo(padL, midY); ctx.lineTo(padL + pw, midY); ctx.stroke();
+        // In modalità sfida nasconde l'onda esatta per far accordare davvero a orecchio
+        const cy = h * 0.5;
+        ctx.fillStyle = 'rgba(156, 122, 91, 0.08)';
+        ctx.strokeStyle = 'rgba(156, 122, 91, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(padL, 28, pw, h - 56, 16);
+        ctx.fill(); ctx.stroke();
+
+        const r = 24 + (beState.playing ? beatVal * 16 : 4);
+        ctx.fillStyle = 'rgba(156, 122, 91, 0.22)';
+        ctx.beginPath(); ctx.arc(w * 0.5, cy - 10, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9C7A5B';
+        ctx.beginPath(); ctx.arc(w * 0.5, cy - 10, 10, 0, Math.PI * 2); ctx.fill();
 
         ctx.fillStyle = '#2A2F35';
-        ctx.font = '600 15px Georgia, serif';
+        ctx.font = '600 13px -apple-system, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Modalità Sfida attiva — Accordatura a orecchio', w * 0.5, midY - 14);
+        ctx.fillText('Modalità sfida a orecchio — Grafico oscurato', w * 0.5, cy + 40);
         ctx.fillStyle = '#626B74';
-        ctx.font = '12.5px -apple-system, sans-serif';
-        ctx.fillText('Sposta il cursore di f2 finché i battimenti spariscono, poi premi "Verifica accordatura".', w * 0.5, midY + 14);
+        ctx.font = '11.5px -apple-system, sans-serif';
+        ctx.fillText('Muovi il cursore f2 o usa −0.1 / +0.1 fino ad annullare le pulsazioni, poi premi «Verifica accordatura»', w * 0.5, cy + 60);
         ctx.restore();
         return;
       }
 
-      const showSplit = beState.showComp;
-      const mainMid = showSplit ? h * 0.70 : h * 0.52;
-      const mainAmp = showSplit ? h * 0.21 : h * 0.34;
-      const winSec = 0.5; // Finestra oscilloscopio di 0.5 s per leggere chiaramente 1–16 Hz di battimento
+      const envCycles = Math.max(0.8, Math.min(5.0, diff / 3.2));
+      const speed = t * 5.2;
 
-      // Se richiesto, mostra le 2 sinusoidi separate nella fascia superiore
-      if (showSplit) {
-        const topMid = h * 0.24;
-        const topAmp = h * 0.14;
+      if (beState.showComp) {
+        // Parte superiore: le 2 sinusoidi separate f1 e f2
+        const topY = h * 0.24;
+        const topAmp = h * 0.12;
         ctx.strokeStyle = 'rgba(213, 207, 196, 0.55)';
-        ctx.beginPath(); ctx.moveTo(padL, topMid); ctx.lineTo(padL + pw, topMid); ctx.stroke();
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(padL, topY); ctx.lineTo(padL + pw, topY); ctx.stroke();
 
-        ctx.font = '600 10px -apple-system, sans-serif';
+        ctx.fillStyle = '#626B74';
+        ctx.font = '600 10.5px -apple-system, sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#5B7083';
-        ctx.fillText(`● f1 = ${f1.toFixed(1)} Hz`, padL, 18);
-        ctx.fillStyle = '#B0725E';
-        ctx.fillText(`● f2 = ${f2.toFixed(1)} Hz`, padL + 115, 18);
+        ctx.fillText(`DUE ONDE SEPARATE · f1 = ${beState.f1.toFixed(1)} Hz (blu)  •  f2 = ${f2.toFixed(1)} Hz (marrone)`, padL, topY - topAmp - 8);
 
-        const drawComp = (freq, color) => {
-          ctx.strokeStyle = color;
+        const cycles1 = 10;
+        const cycles2 = cycles1 + envCycles;
+        [
+          { cyc: cycles1, col: 'rgba(91, 112, 131, 0.72)' },
+          { cyc: cycles2, col: 'rgba(156, 122, 91, 0.85)' }
+        ].forEach(wObj => {
+          ctx.strokeStyle = wObj.col;
           ctx.lineWidth = 1.6;
           ctx.beginPath();
-          const visFreq = 18 * (freq / Math.max(100, f1));
-          for (let s = 0; s <= 240; s++) {
-            const frac = s / 240;
+          for (let s = 0; s <= 220; s++) {
+            const frac = s / 220;
             const x = padL + frac * pw;
-            const y = topMid - Math.sin(frac * visFreq * Math.PI * 2 - t * 5.0 * (freq / Math.max(100, f1))) * topAmp;
+            const y = topY - Math.sin(frac * wObj.cyc * Math.PI * 2 - speed) * topAmp;
             s === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
           }
           ctx.stroke();
-        };
-        drawComp(f1, 'rgba(91, 112, 131, 0.85)');
-        drawComp(f2, 'rgba(176, 114, 94, 0.85)');
+        });
       }
 
-      // Asse principale onda risultante
-      ctx.strokeStyle = 'rgba(213, 207, 196, 0.6)';
+      // Parte inferiore (o intera): somma delle due onde (interferenza costruttiva / distruttiva)
+      const sumY = beState.showComp ? h * 0.70 : h * 0.52;
+      const sumAmp = beState.showComp ? h * 0.20 : h * 0.34;
+      ctx.strokeStyle = 'rgba(213, 207, 196, 0.65)';
       ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(padL, mainMid); ctx.lineTo(padL + pw, mainMid); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(padL, sumY); ctx.lineTo(padL + pw, sumY); ctx.stroke();
 
-      ctx.fillStyle = '#626B74';
+      ctx.fillStyle = '#2A2F35';
       ctx.font = '600 10.5px -apple-system, sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText(
-        diff < 0.05 ? 'ONDA SOMMA (f1 + f2) • UNISONO PERFETTO (0 battimenti/s)' : `ONDA SOMMA (f1 + f2) • INVILUPPO BATTIMENTO = ${diff.toFixed(1)} Hz`,
-        padL, mainMid - mainAmp - 10
+        diff < 0.05
+          ? 'SOMMA FISICA (UNISONO · Δf = 0.0 Hz — Ampiezza costante)'
+          : `SOMMA FISICA (BATTIMENTO · Δf = ${diff.toFixed(1)} Hz — Interferenza costruttiva ↔ distruttiva)`,
+        padL, sumY - sumAmp - 8
       );
 
-      // Inviluppo tratteggiato cos(pi * diff * t)
+      // Inviluppo tratteggiato
       ctx.save();
-      ctx.strokeStyle = 'rgba(156, 122, 91, 0.55)';
+      ctx.strokeStyle = 'rgba(156, 122, 91, 0.6)';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([5, 4]);
       [-1, 1].forEach(sign => {
         ctx.beginPath();
-        for (let s = 0; s <= 220; s++) {
-          const frac = s / 220;
-          const tt = frac * winSec - t * 0.25;
-          const env = Math.abs(Math.cos(Math.PI * diff * tt));
+        for (let s = 0; s <= 180; s++) {
+          const frac = s / 180;
           const x = padL + frac * pw;
-          const y = mainMid - sign * env * mainAmp;
+          const env = diff < 0.05 ? 1 : Math.abs(Math.cos(frac * envCycles * Math.PI - t * diff * 0.5));
+          const y = sumY - sign * env * sumAmp;
           s === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         }
         ctx.stroke();
       });
       ctx.restore();
 
-      // Onda risultante fisica (portante visualizzata * inviluppo esatto di interferenza)
+      // Onda risultante
       ctx.strokeStyle = '#9C7A5B';
       ctx.lineWidth = 2.0;
       ctx.beginPath();
-      const carrierCycles = 32;
-      for (let s = 0; s <= 320; s++) {
-        const frac = s / 320;
-        const tt = frac * winSec - t * 0.25;
-        const env = Math.cos(Math.PI * diff * tt);
-        const carrier = Math.sin(frac * carrierCycles * Math.PI * 2 - t * 8.0);
+      for (let s = 0; s <= 260; s++) {
+        const frac = s / 260;
         const x = padL + frac * pw;
-        const y = mainMid - env * carrier * mainAmp;
+        const env = diff < 0.05 ? 1 : Math.cos(frac * envCycles * Math.PI - t * diff * 0.5);
+        const carrier = Math.sin(frac * 22 * Math.PI * 2 - speed * 1.15);
+        const y = sumY - env * carrier * sumAmp;
         s === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
       }
       ctx.stroke();
-
       ctx.restore();
-    }
-
-    function beStepOffset(delta) {
-      const limit = beState.challenge ? 15 : 20;
-      beState.offset = Math.max(-limit, Math.min(limit, Math.round((beState.offset + delta) * 10) / 10));
-      beUpdateUI(); beSyncAudio();
     }
 
     document.getElementById('beBtnPlay').addEventListener('click', () => beState.playing ? beatsStop() : beatsStart());
@@ -7315,81 +7581,101 @@
       beUpdateUI();
     });
     document.getElementById('beF1Slider').addEventListener('input', e => {
-      beState.f1 = Number(e.target.value);
+      beState.f1 = parseFloat(e.target.value);
       beUpdateUI(); beSyncAudio();
     });
     document.getElementById('beF2Offset').addEventListener('input', e => {
       beState.offset = parseFloat(e.target.value);
       beUpdateUI(); beSyncAudio();
     });
-    document.getElementById('beMinusHalf').addEventListener('click', () => beStepOffset(-0.5));
-    document.getElementById('beMinusTenth').addEventListener('click', () => beStepOffset(-0.1));
-    document.getElementById('bePlusTenth').addEventListener('click', () => beStepOffset(0.1));
-    document.getElementById('bePlusHalf').addEventListener('click', () => beStepOffset(0.5));
-    document.getElementById('beVolume').addEventListener('input', e => {
-      beState.volume = parseFloat(e.target.value);
-      beSyncAudio();
-    });
+
+    function beNudgeOffset(delta) {
+      const lim = beState.challenge ? 15 : 20;
+      beState.offset = Math.round(Math.max(-lim, Math.min(lim, beState.offset + delta)) * 10) / 10;
+      beUpdateUI(); beSyncAudio();
+    }
+    document.getElementById('beMinusHalf').addEventListener('click', () => beNudgeOffset(-0.5));
+    document.getElementById('beMinusTenth').addEventListener('click', () => beNudgeOffset(-0.1));
+    document.getElementById('bePlusTenth').addEventListener('click', () => beNudgeOffset(0.1));
+    document.getElementById('bePlusHalf').addEventListener('click', () => beNudgeOffset(0.5));
+
     document.querySelectorAll('#bePresetsRow button[data-diff]').forEach(b => b.addEventListener('click', () => {
       beState.offset = parseFloat(b.dataset.diff);
       beUpdateUI(); beSyncAudio();
       if (!beState.playing) beatsStart();
     }));
+
+    document.getElementById('beVolume').addEventListener('input', e => {
+      beState.volume = parseFloat(e.target.value);
+      beSyncAudio();
+    });
+
     document.getElementById('beBtnChallenge').addEventListener('click', () => {
-      beState.challenge = !beState.challenge;
       const fb = document.getElementById('beFeedback');
-      fb.style.display = 'none';
-      if (beState.challenge) {
-        // Genera uno scarto segreto tra -12 e +12 Hz (escludendo la zona già accordata)
+      if (!beState.challenge) {
+        beState.challenge = true;
+        beState.f1 = 440.0;
         const sign = Math.random() < 0.5 ? -1 : 1;
-        beState.challengeTargetOffset = Math.round(sign * (3.5 + Math.random() * 8.5) * 10) / 10;
+        beState.secretOffset = Math.round(sign * (3.5 + Math.random() * 5.5) * 10) / 10;
         beState.offset = 0;
+        fb.style.display = 'block';
+        fb.textContent = 'Sfida attiva: f2 è scordata di un valore segreto. Muovi il cursore f2 (e i tasti ±0.1 Hz) fino a eliminare i battimenti, poi premi «Verifica accordatura».';
         if (!beState.playing) beatsStart();
       } else {
-        // Preserva la frequenza effettiva di f2 evitando un salto brusco all'uscita dalla sfida
-        const effOffset = Math.round((beState.offset - beState.challengeTargetOffset) * 10) / 10;
-        beState.offset = Math.max(-20, Math.min(20, effOffset));
-        beState.challengeTargetOffset = 0;
+        // Uscita fluida: assorbe lo scarto segreto in offset per evitare salti bruschi di frequenza
+        const effOffset = Math.round(Math.max(-20, Math.min(20, beState.offset + beState.secretOffset)) * 10) / 10;
+        beState.challenge = false;
+        beState.secretOffset = 0;
+        beState.offset = effOffset;
+        fb.style.display = 'none';
       }
-      beUpdateUI(); beSyncAudio();
+      beUpdateUI();
+      beSyncAudio();
     });
+
     document.getElementById('beBtnVerify').addEventListener('click', () => {
       if (!beState.challenge) return;
       const err = Math.abs(beEffectiveF2() - beState.f1);
       const fb = document.getElementById('beFeedback');
       fb.style.display = 'block';
-      if (err <= 0.3) {
-        fb.innerHTML = `<strong>Accordatura perfetta!</strong> Scarto residuo: <strong>${err.toFixed(1)} Hz</strong> — le due onde sono praticamente all'unisono.`;
-      } else if (err <= 1.2) {
-        fb.innerHTML = `<strong>Molto vicino!</strong> Scarto residuo: <strong>${err.toFixed(1)} Hz</strong> — ascolta il lento respiro residuo per centrare lo 0.0 Hz.`;
+      if (err <= 0.25) {
+        fb.innerHTML = `<strong>Accordatura eccellente!</strong> Scarto residuo: <strong>${err.toFixed(1)} Hz</strong> — i battimenti sono praticamente scomparsi.`;
+      } else if (err <= 0.8) {
+        fb.innerHTML = `<strong>Molto vicino!</strong> Scarto residuo: <strong>${err.toFixed(1)} Hz</strong>. Prova ad affinare con i tasti <strong>−0.1 / +0.1</strong>.`;
       } else {
-        fb.innerHTML = `Scarto residuo: <strong>${err.toFixed(1)} Hz</strong> — continua a spostare f2 finché i battimenti rallentano fino a fermarsi.`;
+        fb.innerHTML = `Scarto residuo: <strong>${err.toFixed(1)} Hz</strong>. Ascolta ancora la velocità delle pulsazioni e cerca il punto in cui rallentano fino a fermarsi.`;
       }
     });
 
     /* ==========================================================================
-       12. LOOP GRAFICO UNIFICATO, RESIZE E INIZIALIZZAZIONE
+       12. GESTIONE CANVAS RESPONSIVE E LOOP DI ANIMAZIONE PRINCIPALE
        ========================================================================== */
     function resizeAllCanvases() {
-      shCanvasInfo = setupHiDPICanvas(document.getElementById('shepardCanvasWrap'), document.getElementById('shepardCanvas')) || shCanvasInfo;
-      riCanvasInfo = setupHiDPICanvas(document.getElementById('rissetCanvasWrap'), document.getElementById('rissetCanvas')) || riCanvasInfo;
-      trCanvasInfo = setupHiDPICanvas(document.getElementById('tritoneCanvasWrap'), document.getElementById('tritoneCanvas')) || trCanvasInfo;
-      trSpecCanvasInfo = setupHiDPICanvas(document.getElementById('tritoneSpectrumWrap'), document.getElementById('tritoneSpectrumCanvas')) || trSpecCanvasInfo;
-      mfCanvasInfo = setupHiDPICanvas(document.getElementById('missingCanvasWrap'), document.getElementById('missingCanvas')) || mfCanvasInfo;
-      biCanvasInfo = setupHiDPICanvas(document.getElementById('binauralCanvasWrap'), document.getElementById('binauralCanvas')) || biCanvasInfo;
-      haCanvasInfo = setupHiDPICanvas(document.getElementById('haasCanvasWrap'), document.getElementById('haasCanvas')) || haCanvasInfo;
-      deCanvasInfo = setupHiDPICanvas(document.getElementById('deutschCanvasWrap'), document.getElementById('deutschCanvas')) || deCanvasInfo;
-      phCanvasInfo = setupHiDPICanvas(document.getElementById('phonemicCanvasWrap'), document.getElementById('phonemicCanvas')) || phCanvasInfo;
-      beCanvasInfo = setupHiDPICanvas(document.getElementById('beatsCanvasWrap'), document.getElementById('beatsCanvas')) || beCanvasInfo;
+      const pairs = [
+        ['shepardCanvasWrap', 'shepardCanvas', r => { shCanvasInfo = r; }],
+        ['rissetCanvasWrap', 'rissetCanvas', r => { riCanvasInfo = r; }],
+        ['tritoneCanvasWrap', 'tritoneCanvas', r => { trCanvasInfo = r; }],
+        ['tritoneSpectrumWrap', 'tritoneSpectrumCanvas', r => { trSpecCanvasInfo = r; }],
+        ['missingCanvasWrap', 'missingCanvas', r => { mfCanvasInfo = r; }],
+        ['binauralCanvasWrap', 'binauralCanvas', r => { biCanvasInfo = r; }],
+        ['haasCanvasWrap', 'haasCanvas', r => { haCanvasInfo = r; }],
+        ['haTimelineWrap', 'haasTimelineCanvas', r => { haTimelineInfo = r; }],
+        ['deutschCanvasWrap', 'deutschCanvas', r => { deCanvasInfo = r; }],
+        ['phonemicCanvasWrap', 'phonemicCanvas', r => { phCanvasInfo = r; }],
+        ['beatsCanvasWrap', 'beatsCanvas', r => { beCanvasInfo = r; }]
+      ];
+      pairs.forEach(([wrapId, canvasId, assign]) => {
+        const wEl = document.getElementById(wrapId);
+        const cEl = document.getElementById(canvasId);
+        if (!wEl || !cEl) return;
+        const res = setupHiDPICanvas(wEl, cEl);
+        if (res) assign(res);
+      });
     }
 
     let lastFrame = performance.now();
 
     function mainLoop(tNow) {
-      if (currentView === 'home') {
-        rafId = null;
-        return;
-      }
       const dt = Math.min(0.05, Math.max(0, (tNow - lastFrame) / 1000));
       lastFrame = tNow;
 
@@ -7397,27 +7683,29 @@
         if (shState.playing && !shState.dragging) {
           shState.phase = (((shState.phase + shState.dir * shState.speed * dt) % SH_NUM) + SH_NUM) % SH_NUM;
           if (shState.mode === 'scale') {
-            const step = Math.floor(shState.phase * 12);
-            if (step !== shState.lastStep) {
-              shState.lastStep = step;
+            const curStep = Math.floor(shState.phase * 12);
+            if (curStep !== shState.lastStep) {
+              shState.lastStep = curStep;
               shState.stepPulse = 1;
             }
+            shState.stepPulse = Math.max(0, shState.stepPulse - dt * 4.5);
           }
-          document.documentElement.style.setProperty('--ambient-pulse', (0.45 + 0.45 * Math.sin(tNow * 0.002)).toFixed(3));
         }
-        shState.stepPulse = Math.max(0, shState.stepPulse - dt * 3.8);
         const data = shCompute();
         if (shReady && sharedAudioCtx) {
           const ct = sharedAudioCtx.currentTime;
           for (let i = 0; i < SH_NUM; i++) {
             shOscs[i].frequency.setTargetAtTime(data[i].freq, ct, 0.015);
-            shGains[i].gain.setTargetAtTime(data[i].gain * 0.22, ct, 0.02);
+            shGains[i].gain.setTargetAtTime(data[i].gain * 0.24, ct, 0.02);
           }
+        }
+        if (shState.playing) {
+          document.documentElement.style.setProperty('--ambient-pulse', (0.4 + 0.4 * Math.sin(tNow * 0.0022)).toFixed(3));
         }
         shDraw(data);
       } else if (currentView === 'risset') {
         if (riState.playing) {
-          document.documentElement.style.setProperty('--ambient-pulse', (0.4 + 0.4 * Math.sin(tNow * 0.003)).toFixed(3));
+          document.documentElement.style.setProperty('--ambient-pulse', (0.35 + 0.45 * Math.sin(tNow * 0.003)).toFixed(3));
         }
         riDraw();
       } else if (currentView === 'tritone') {
@@ -7431,21 +7719,24 @@
       } else if (currentView === 'deutsch') {
         deutschDraw();
       } else if (currentView === 'phonemic') {
-        phDraw(tNow);
+        phonemicDraw(tNow);
       } else if (currentView === 'beats') {
         beatsDraw(tNow);
       }
 
-      rafId = requestAnimationFrame(mainLoop);
+      if (currentView !== 'home') {
+        rafId = requestAnimationFrame(mainLoop);
+      } else {
+        rafId = null;
+      }
     }
 
     window.addEventListener('resize', resizeAllCanvases);
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) {
-        lastFrame = performance.now();
-      }
+      if (document.hidden) stopAllModules();
     });
 
+    // Inizializzazione iniziale di Home e UI di tutti i moduli
     renderHome();
     trUpdateUI();
     mfUpdateUI();
